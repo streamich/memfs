@@ -1180,9 +1180,9 @@ export class FsaNodeFs extends FsaNodeCore implements FsCallbackApi, FsSynchrono
   public readonly openSync: FsSynchronousApi['openSync'] = (
     path: misc.PathLike,
     flags: misc.TFlags,
-    mode: misc.TMode = MODE.DEFAULT,
+    mode: misc.TMode | null = MODE.DEFAULT,
   ): number => {
-    const modeNum = util.modeToNumber(mode);
+    const modeNum = util.modeToNumber(mode, MODE.DEFAULT);
     const filename = util.pathToFilename(path);
     const flagsNum = util.flagsToNumber(flags);
     const adapter = this.getSyncAdapter();

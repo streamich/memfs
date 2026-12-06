@@ -46,6 +46,21 @@ const setupSync = (json: NestedDirectoryJSON | null = null) => {
 };
 
 onlyOnNode20('FsaNodeFs', () => {
+  test('openSync uses default permissions for a null mode', async () => {
+    const { dir } = setup({ file: 'abc' });
+    const file = await dir.getFileHandle('file');
+    const fs = new FsaNodeFs(dir, {
+      call: (method, args) => {
+        expect(method).toBe('open');
+        expect(args).toEqual(['/file', FLAG.O_RDONLY, 0o666]);
+        return file as any;
+      },
+    });
+    const fd = fs.openSync('/file', 'r', null);
+    expect(typeof fd).toBe('number');
+    fs.closeSync(fd);
+  });
+
   describe('.mkdir()', () => {
     test('can create a sub-folder', async () => {
       const { fs, mfs } = setup();

@@ -22,8 +22,8 @@ export interface IRealpathOptions {
 export interface IAppendFileOptions extends IFileOptions {}
 
 export interface IStatOptions {
-  bigint?: boolean;
-  throwIfNoEntry?: boolean;
+  bigint?: boolean | undefined;
+  throwIfNoEntry?: boolean | undefined;
 }
 
 export interface IFStatOptions {

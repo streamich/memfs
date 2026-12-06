@@ -1,6 +1,43 @@
 import { create } from '../util';
 
 describe('.statSync(...)', () => {
+  it('supports the Node overloads with explicit default options', () => {
+    const vol = create({ '/file': 'abc' });
+    const stats: number = vol.statSync('/file', { bigint: undefined, throwIfNoEntry: undefined }).size;
+    expect(stats).toBe(3);
+    expect(vol.statSync('/file', { bigint: true }).size).toBe(3n);
+    expect(vol.statSync('/absent', { bigint: true, throwIfNoEntry: false })).toBeUndefined();
+  });
+
+  ('Temporal' in globalThis ? it : it.skip)('returns Temporal instants from numeric and bigint stats', () => {
+    const vol = create({ '/file': 'abc' });
+    vol.utimesSync('/file', new Date(1234), new Date(-1234));
+
+    for (const stats of [vol.statSync('/file'), vol.statSync('/file', { bigint: true })]) {
+      expect(stats).toHaveProperty('atimeInstant.epochNanoseconds', 1_234_000_000n);
+      expect(stats).toHaveProperty('mtimeInstant.epochNanoseconds', -1_234_000_000n);
+      expect(stats).toHaveProperty('ctimeInstant.epochNanoseconds', BigInt(stats.ctimeMs) * 1_000_000n);
+      expect(stats).toHaveProperty('birthtimeInstant.epochNanoseconds', BigInt(stats.birthtimeMs) * 1_000_000n);
+    }
+  });
+
+  ('Temporal' in globalThis ? it : it.skip)('caches Temporal instants and allows assignment', () => {
+    const stats = create({ '/file': 'abc' }).statSync('/file');
+    const original = stats.mtimeInstant;
+    expect(stats.mtimeInstant).toBe(original);
+    stats.mtimeInstant = stats.atimeInstant;
+    expect(stats.mtimeInstant).toBe(stats.atimeInstant);
+    expect(Object.keys(stats)).toContain('mtimeInstant');
+  });
+
+  ('Temporal' in globalThis ? it.skip : it)('enumerates stats without Temporal', () => {
+    const stats = create({ '/file': 'abc' }).statSync('/file');
+    const values: Record<string, unknown> = {};
+    for (const key in stats) values[key] = stats[key];
+    expect(values.size).toBe(3);
+    expect(values).not.toHaveProperty('mtimeInstant');
+  });
+
   it('works with symlinks, #463', () => {
     const vol = create({});
     vol.mkdirSync('/a');

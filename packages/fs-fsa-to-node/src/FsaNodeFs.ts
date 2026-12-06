@@ -946,12 +946,13 @@ export class FsaNodeFs extends FsaNodeCore implements FsCallbackApi, FsSynchrono
     path: misc.PathLike,
     options?: opts.IStatOptions,
   ): misc.IStats<any> => {
-    const { bigint = true, throwIfNoEntry = true } = optHelpers.getStatOptions(options);
+    const { bigint = false, throwIfNoEntry = true } = optHelpers.getStatOptions(options);
     const filename = util.pathToFilename(path);
     const location = pathToLocation(filename);
     const adapter = this.getSyncAdapter();
     const res = adapter.call('stat', location);
-    const stats = new FsaNodeStats(bigint, res.size ?? 0, res.kind);
+    const size = res.size ?? 0;
+    const stats = new FsaNodeStats(bigint, bigint ? BigInt(size) : size, res.kind);
     return stats;
   };
 

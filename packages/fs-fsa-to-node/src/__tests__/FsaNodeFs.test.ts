@@ -46,6 +46,18 @@ const setupSync = (json: NestedDirectoryJSON | null = null) => {
 };
 
 onlyOnNode20('FsaNodeFs', () => {
+  test('statSync uses numeric metadata unless bigint is true', () => {
+    const { dir } = setup({ file: 'abc' });
+    const fs = new FsaNodeFs(dir, {
+      call: method => {
+        expect(method).toBe('stat');
+        return { kind: 'file', size: 3 } as any;
+      },
+    });
+    expect(fs.statSync('/file', { bigint: undefined }).size).toBe(3);
+    expect(fs.statSync('/file', { bigint: true }).size).toBe(3n);
+  });
+
   describe('.mkdir()', () => {
     test('can create a sub-folder', async () => {
       const { fs, mfs } = setup();

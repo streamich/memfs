@@ -720,15 +720,17 @@ export class Volume implements FsCallbackApi, FsSynchronousApi {
   }
 
   // TODO: make it prop
-  statSync(path: PathLike): Stats<number>;
-  statSync(path: PathLike, options: { throwIfNoEntry?: true }): Stats<number>;
-  statSync(path: PathLike, options: { throwIfNoEntry: false }): Stats<number> | undefined;
-  statSync(path: PathLike, options: { bigint: false; throwIfNoEntry?: true }): Stats<number>;
-  statSync(path: PathLike, options: { bigint: true; throwIfNoEntry?: true }): Stats<bigint>;
-  statSync(path: PathLike, options: { bigint: false; throwIfNoEntry: false }): Stats<number> | undefined;
+  statSync(path: PathLike, options?: { bigint?: false | undefined; throwIfNoEntry?: true | undefined }): Stats<number>;
+  statSync(path: PathLike, options: { bigint: true; throwIfNoEntry?: true | undefined }): Stats<bigint>;
+  statSync(path: PathLike, options: { bigint?: false | undefined; throwIfNoEntry: false }): Stats<number> | undefined;
   statSync(path: PathLike, options: { bigint: true; throwIfNoEntry: false }): Stats<bigint> | undefined;
+  statSync(
+    path: PathLike,
+    options: opts.IStatOptions & { throwIfNoEntry?: true | undefined },
+  ): Stats<number> | Stats<bigint>;
+  statSync(path: PathLike, options?: opts.IStatOptions): Stats<number> | Stats<bigint> | undefined;
   statSync(path: PathLike, options?: opts.IStatOptions): Stats | undefined {
-    const { bigint = true, throwIfNoEntry = true } = getStatOptions(options);
+    const { bigint = false, throwIfNoEntry = true } = getStatOptions(options);
 
     const result = this._stat(pathToFilename(path), bigint, throwIfNoEntry);
     if (result.ok) {

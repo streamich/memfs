@@ -1138,15 +1138,15 @@ export class FsaNodeFs extends FsaNodeCore implements FsCallbackApi, FsSynchrono
     return list.map(dirent => util.bufferToEncoding(Buffer.from(direntToRelative(dirent, parentPath)), opts.encoding));
   };
 
-  public readonly realpathSync: FsSynchronousApi['realpathSync'] = (
+  public readonly realpathSync = ((
     path: misc.PathLike,
-    options?: opts.IRealpathOptions | string,
+    options?: Parameters<FsSynchronousApi['realpathSync']>[1],
   ): misc.TDataOut => {
     let filename = util.pathToFilename(path);
     const { encoding } = optHelpers.getRealpathOptions(options);
     if (filename[0] !== FsaToNodeConstants.Separator) filename = FsaToNodeConstants.Separator + filename;
     return strToEncoding(filename, encoding);
-  };
+  }) as FsSynchronousApi['realpathSync'];
 
   public readonly readSync: FsSynchronousApi['readSync'] = (
     fd: number,

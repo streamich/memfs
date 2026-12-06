@@ -190,7 +190,7 @@ export class FsPromises implements FsPromisesApi {
   public readonly mkdtemp = promisify(this.fs, 'mkdtemp');
   public readonly readdir = promisify(this.fs, 'readdir');
   public readonly readlink = promisify(this.fs, 'readlink');
-  public readonly realpath = promisify(this.fs, 'realpath');
+  public readonly realpath: FsPromisesApi['realpath'] = promisify(this.fs, 'realpath');
   public readonly rename = promisify(this.fs, 'rename');
   public readonly rmdir = promisify(this.fs, 'rmdir');
   public readonly rm = promisify(this.fs, 'rm');

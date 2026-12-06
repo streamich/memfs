@@ -54,7 +54,11 @@ export interface FsSynchronousApi {
   ) => number;
   readFileSync: (file: misc.TFileId, options?: opts.IReadFileOptions | string) => misc.TDataOut;
   readvSync: (fd: number, buffers: ArrayBufferView[], position?: number | null) => number;
-  realpathSync: (path: misc.PathLike, options?: opts.IRealpathOptions | string) => misc.TDataOut;
+  realpathSync: {
+    (path: misc.PathLike, options?: opts.IRealpathOptions<BufferEncoding> | BufferEncoding | null): string;
+    (path: misc.PathLike, options: { encoding: 'buffer' } | 'buffer'): ReturnType<typeof Buffer.alloc>;
+    (path: misc.PathLike, options?: opts.IRealpathOptions | string | null): string | ReturnType<typeof Buffer.alloc>;
+  };
   renameSync: (oldPath: misc.PathLike, newPath: misc.PathLike) => void;
   rmdirSync: (path: misc.PathLike, options?: opts.IRmdirOptions) => void;
   rmSync: (path: misc.PathLike, options?: opts.IRmOptions) => void;

@@ -1041,7 +1041,7 @@ export class Volume implements FsCallbackApi, FsSynchronousApi {
     this._utimes(pathToFilename(path), toUnixTimestamp(atime), toUnixTimestamp(mtime), true);
   };
 
-  public utimes = (path: PathLike, atime: TTime, mtime: TTime, callback: misc.TCallback<void>) => {
+  public utimes = (path: PathLike, atime: TTime, mtime: TTime, callback: (error: misc.IError | null) => void) => {
     this.wrapAsync(
       this._utimes,
       [pathToFilename(path), toUnixTimestamp(atime), toUnixTimestamp(mtime), true],
@@ -1137,11 +1137,12 @@ export class Volume implements FsCallbackApi, FsSynchronousApi {
   };
 
   public rmdir: {
+    (path: PathLike, callback: (error: misc.IError | null) => void): void;
     (path: PathLike, callback: misc.TCallback<void>);
     (path: PathLike, options: opts.IRmdirOptions, callback: misc.TCallback<void>);
-  } = (path: PathLike, a: misc.TCallback<void> | opts.IRmdirOptions, b?: misc.TCallback<void>) => {
+  } = (path: PathLike, a: ((error: misc.IError | null) => void) | opts.IRmdirOptions, b?: misc.TCallback<void>) => {
     const opts: opts.IRmdirOptions = getRmdirOptions(a);
-    const callback: misc.TCallback<void> = validateCallback(typeof a === 'function' ? a : b);
+    const callback = validateCallback(typeof a === 'function' ? a : b);
     this.wrapAsync(this._core.rmdir, [pathToFilename(path), opts.recursive], callback);
   };
 

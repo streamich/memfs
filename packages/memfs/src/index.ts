@@ -36,7 +36,55 @@ const createProcess = (cwd: string, baseProcess: Partial<IProcess> = getGlobalPr
 // Default volume.
 export const vol = Volume.fromNestedJSON({}, '/', { process: createProcess('/') });
 
+type PromisifiedMethod<K extends keyof Volume & keyof Volume['promises']> = Volume[K] & {
+  __promisify__: Volume['promises'][K];
+};
+
+type StatCallback<T> = (err: misc.IError | null, stats: T) => void;
+type StatCallbackOptions<T extends misc.TStatNumber, Missing extends boolean> = {
+  bigint?: (T extends bigint ? true : false) | undefined;
+  throwIfNoEntry?: (Missing extends true ? false : true) | undefined;
+};
+
+type NodeStat = {
+  (path: misc.PathLike, callback: StatCallback<Stats<number>>): void;
+  (
+    path: misc.PathLike,
+    options: StatCallbackOptions<number, false> | undefined,
+    callback: StatCallback<Stats<number>>,
+  ): void;
+  (
+    path: misc.PathLike,
+    options: StatCallbackOptions<bigint, false> & { bigint: true },
+    callback: StatCallback<Stats<bigint>>,
+  ): void;
+  (
+    path: misc.PathLike,
+    options: StatCallbackOptions<number, true> & { throwIfNoEntry: false },
+    callback: StatCallback<Stats<number> | undefined>,
+  ): void;
+  (
+    path: misc.PathLike,
+    options: StatCallbackOptions<bigint, true> & { bigint: true; throwIfNoEntry: false },
+    callback: StatCallback<Stats<bigint> | undefined>,
+  ): void;
+  (
+    path: misc.PathLike,
+    options: { bigint?: boolean | undefined; throwIfNoEntry?: true | undefined },
+    callback: StatCallback<Stats<number> | Stats<bigint>>,
+  ): void;
+  (
+    path: misc.PathLike,
+    options: { bigint?: boolean | undefined; throwIfNoEntry?: boolean | undefined } | undefined,
+    callback: StatCallback<Stats<number> | Stats<bigint> | undefined>,
+  ): void;
+};
+
 export interface IFs extends Volume {
+  mkdir: PromisifiedMethod<'mkdir'>;
+  rmdir: PromisifiedMethod<'rmdir'>;
+  stat: PromisifiedMethod<'stat'> & NodeStat;
+  utimes: PromisifiedMethod<'utimes'>;
   constants: typeof constants;
   Stats: new (...args) => Stats;
   Dir: new (...args) => Dir;

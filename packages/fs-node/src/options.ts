@@ -1,5 +1,6 @@
 import type * as opts from '@jsonjoy.com/fs-node-utils/lib/types/options';
 import { FLAGS, MODE, assertEncoding } from '@jsonjoy.com/fs-node-utils';
+import { validateBuffer } from '@jsonjoy.com/fs-node-utils/lib/validators';
 import * as misc from '@jsonjoy.com/fs-node-utils/lib/types/misc';
 import { validateCallback } from './util';
 import { IAppendFileOptions } from './volume';
@@ -16,7 +17,10 @@ export const getMkdirOptions = (options): opts.IMkdirOptions => {
 
 const ERRSTR_OPTS = tipeof => `Expected options to be either an object or a string, but got ${tipeof} instead`;
 
-export function getOptions<T extends opts.IOptions>(defaults: T, options?: T | string): T {
+export function getOptions<T extends { encoding?: opts.IOptions['encoding'] | null }>(
+  defaults: T,
+  options?: T | string | null,
+): T {
   let opts: T;
   if (!options) return defaults;
   else {
@@ -33,7 +37,7 @@ export function getOptions<T extends opts.IOptions>(defaults: T, options?: T | s
     }
   }
 
-  if (opts.encoding !== 'buffer') assertEncoding(opts.encoding);
+  if (opts.encoding !== 'buffer') assertEncoding(opts.encoding ?? undefined);
 
   return opts;
 }
@@ -69,6 +73,11 @@ const readFileOptsDefaults: opts.IReadFileOptions = {
   flag: 'r',
 };
 export const getReadFileOptions = optsGenerator<opts.IReadFileOptions>(readFileOptsDefaults);
+export function getReadFileSyncOptions(options?: opts.IReadFileSyncOptions | string | null): opts.IReadFileSyncOptions {
+  const opts = getOptions<opts.IReadFileSyncOptions>(readFileOptsDefaults, options);
+  if (opts.buffer !== undefined && typeof opts.buffer !== 'function') validateBuffer(opts.buffer, 'options.buffer');
+  return opts;
+}
 
 const readdirDefaults: opts.IReaddirOptions = {
   encoding: 'utf8',

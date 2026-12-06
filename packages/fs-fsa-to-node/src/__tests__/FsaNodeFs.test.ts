@@ -30,6 +30,10 @@ const setupSync = (json: NestedDirectoryJSON | null = null) => {
   const dir = nodeToFsa(mfs, '/mountpoint', { mode: 'readwrite', syncHandleAllowed: true });
   const adapter: FsaNodeSyncAdapter = {
     call: (method, payload) => {
+      if (method === 'readFile') {
+        const [filename, options] = payload as [string, { flag?: string }];
+        return mfs.readFileSync('/mountpoint' + filename, options) as any;
+      }
       if (method !== 'readdir') throw new Error('Not implemented: ' + method);
       const [filename] = payload as [string];
       const list = mfs.readdirSync('/mountpoint' + (filename === '/' ? '' : filename), {
@@ -46,6 +50,18 @@ const setupSync = (json: NestedDirectoryJSON | null = null) => {
 };
 
 onlyOnNode20('FsaNodeFs', () => {
+  describe('.readFileSync()', () => {
+    test('reads into a buffer from the factory and applies the encoding', () => {
+      const { fs } = setupSync({ file: 'abc' });
+      const target = Buffer.alloc(5);
+      const factory = jest.fn(() => target);
+      expect(fs.readFileSync('/file', { buffer: factory, encoding: 'utf8' })).toBe('abc');
+      expect(factory).toHaveBeenCalledWith(3);
+      expect(target).toEqual(Buffer.from([97, 98, 99, 0, 0]));
+      expect(fs.readFileSync('/file', null)).toEqual(Buffer.from('abc'));
+    });
+  });
+
   describe('.mkdir()', () => {
     test('can create a sub-folder', async () => {
       const { fs, mfs } = setup();

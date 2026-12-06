@@ -1,6 +1,9 @@
 import type * as misc from './misc';
 import type * as opts from './options';
 
+type ReadFileOptionsWithoutBuffer = opts.IReadFileSyncOptions & { buffer?: undefined };
+
+
 export interface FsSynchronousApi {
   accessSync: (path: misc.PathLike, mode?: number) => void;
   appendFileSync: (id: misc.TFileId, data: misc.TData, options?: opts.IAppendFileOptions | string) => void;
@@ -53,9 +56,23 @@ export interface FsSynchronousApi {
     position: number,
   ) => number;
   readFileSync: {
-    (file: misc.TFileId, options?: (opts.IReadFileOptions & { encoding?: 'buffer' }) | 'buffer'): Buffer;
-    (file: misc.TFileId, options: (opts.IReadFileOptions & { encoding: BufferEncoding }) | BufferEncoding): string;
-    (file: misc.TFileId, options?: opts.IReadFileOptions | string): misc.TDataOut;
+    <T extends ArrayBufferView>(
+      file: misc.TFileId,
+      options: opts.IReadFileSyncOptions & {
+        encoding?: 'buffer' | null | undefined;
+        buffer: T | ((size: number) => T);
+      },
+    ): Buffer<T['buffer']>;
+    (
+      file: misc.TFileId,
+      options?: (ReadFileOptionsWithoutBuffer & { encoding?: 'buffer' | null | undefined }) | 'buffer' | null,
+    ): ReturnType<typeof Buffer.alloc>;
+    (file: misc.TFileId, options: (opts.IReadFileSyncOptions & { encoding: BufferEncoding }) | BufferEncoding): string;
+    (
+      file: misc.TFileId,
+      options?: ReadFileOptionsWithoutBuffer | string | null,
+    ): string | ReturnType<typeof Buffer.alloc>;
+    (file: misc.TFileId, options?: opts.IReadFileSyncOptions | string | null): misc.TDataOut;
   };
   readvSync: (fd: number, buffers: ArrayBufferView[], position?: number | null) => number;
   realpathSync: (path: misc.PathLike, options?: opts.IRealpathOptions | string) => misc.TDataOut;

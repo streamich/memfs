@@ -91,6 +91,69 @@ describe('.readFile()', () => {
 });
 
 describe('.readFileSync()', () => {
+  it('supports Node null options and explicit undefined flags', () => {
+    const { fs } = memfs({ '/file': 'abc' });
+    const nodeFs: Pick<typeof import('node:fs'), 'readFileSync'> = fs;
+
+    expect(nodeFs.readFileSync('/file', null)).toEqual(Buffer.from('abc'));
+    expect(nodeFs.readFileSync('/file', { flag: undefined, encoding: 'utf8' })).toBe('abc');
+  });
+
+  it('reads into the supplied view and returns only the bytes read', () => {
+    const { fs } = memfs({ '/file': 'abc' });
+    const memory = new ArrayBuffer(8);
+    const target = new DataView(memory, 2, 5);
+    const read = fs.readFileSync('/file', { buffer: target });
+
+    expect(read).toEqual(Buffer.from('abc'));
+    expect(read.buffer).toBe(memory);
+    expect(read.byteOffset).toBe(2);
+    expect(read.byteLength).toBe(3);
+  });
+
+  it('calls the buffer factory with the file size and retains the file cursor on a capacity error', () => {
+    const { fs } = memfs({ '/file': 'abc' });
+    const fd = fs.openSync('/file', 'r');
+    const factory = jest.fn((size: number) => Buffer.alloc(size));
+
+    expect(() => fs.readFileSync(fd, { buffer: Buffer.alloc(1) })).toThrow(
+      expect.objectContaining({ code: 'ERR_INVALID_ARG_VALUE' }),
+    );
+    expect(fs.readFileSync(fd, { buffer: factory })).toEqual(Buffer.from('abc'));
+    expect(factory).toHaveBeenCalledWith(3);
+    expect(fs.readFileSync(fd)).toEqual(Buffer.alloc(0));
+    fs.closeSync(fd);
+  });
+
+  it('validates the supplied buffer before opening the file', () => {
+    const { fs } = memfs({});
+    expect(() => Reflect.apply(fs.readFileSync, undefined, ['/absent', { buffer: null }])).toThrow(
+      expect.objectContaining({ code: 'ERR_INVALID_ARG_TYPE' }),
+    );
+  });
+
+  it('uses the descriptor position and decodes the supplied buffer', () => {
+    const { fs } = memfs({ '/file': 'abc' });
+    const fd = fs.openSync('/file', 'r');
+    fs.readSync(fd, Buffer.alloc(1));
+    expect(() => fs.readFileSync(fd, { buffer: () => Buffer.alloc(2) })).toThrow(
+      expect.objectContaining({ code: 'ERR_INVALID_ARG_VALUE', message: expect.stringContaining('options.buffer()') }),
+    );
+    const buffer = Buffer.alloc(3);
+    expect(fs.readFileSync(fd, { buffer, encoding: 'utf8' })).toBe('bc');
+    expect(buffer).toEqual(Buffer.from([98, 99, 0]));
+    fs.closeSync(fd);
+  });
+
+  it('preserves the backing store of a shared buffer view', () => {
+    const { fs } = memfs({ '/file': 'abc' });
+    const memory = new SharedArrayBuffer(8);
+    const result: Buffer<SharedArrayBuffer> = fs.readFileSync('/file', { buffer: new Uint8Array(memory, 2, 5) });
+
+    expect(result.buffer).toBe(memory);
+    expect(result.toString()).toBe('abc');
+  });
+
   it('infers text or bytes from the encoding', () => {
     const { fs } = memfs({ '/foo': 'hello' });
     const fromString: string = fs.readFileSync('/foo', 'utf8');

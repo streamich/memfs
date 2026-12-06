@@ -972,14 +972,21 @@ export class FsaNodeFs extends FsaNodeCore implements FsCallbackApi, FsSynchrono
     adapter.call('access', [filename, mode]);
   };
 
-  public readonly readFileSync = ((id: misc.TFileId, options?: opts.IReadFileOptions | string): misc.TDataOut => {
-    const opts = optHelpers.getReadFileOptions(options);
-    const flagsNum = util.flagsToNumber(opts.flag);
+  public readonly readFileSync = ((
+    id: misc.TFileId,
+    options?: opts.IReadFileSyncOptions | string | null,
+  ): misc.TDataOut => {
+    const { buffer: bufferOption, encoding, flag = 'r' } = optHelpers.getReadFileSyncOptions(options);
+    util.flagsToNumber(flag);
     const filename = this.getFileName(id, 'fstat');
     const adapter = this.getSyncAdapter();
-    const uint8 = adapter.call('readFile', [filename, opts]);
-    const buffer = Buffer.from(uint8.buffer, uint8.byteOffset, uint8.byteLength);
-    return util.bufferToEncoding(buffer, opts.encoding);
+    const uint8 = adapter.call('readFile', [filename, { flag }]);
+    if (bufferOption !== undefined) {
+      const supplied = optHelpers.getReadFileBuffer(uint8.byteLength, bufferOption);
+      supplied.set(uint8);
+      return util.bufferToEncoding(supplied.subarray(0, uint8.byteLength), encoding);
+    }
+    return util.bufferToEncoding(Buffer.from(uint8), encoding);
   }) as FsSynchronousApi['readFileSync'];
 
   public readonly writeFileSync: FsSynchronousApi['writeFileSync'] = (

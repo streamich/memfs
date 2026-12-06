@@ -1,3 +1,4 @@
+import type { FsSynchronousApi } from '@jsonjoy.com/fs-node-utils';
 import type { IFileSystemFileHandle, IFileSystemObserverConstructable } from '@jsonjoy.com/fs-fsa';
 import type * as opts from '@jsonjoy.com/fs-node-utils/lib/types/options';
 import type * as misc from '@jsonjoy.com/fs-node-utils/lib/types/misc';
@@ -27,7 +28,7 @@ export interface FsaNodeSyncAdapterApi {
   rmdir(req: [filename: string, opts?: opts.IRmdirOptions]): void;
   rm(req: [filename: string, opts?: opts.IRmOptions]): void;
   mkdir(req: [filename: string, opts?: misc.TMode | opts.IMkdirOptions]): string | undefined;
-  mkdtemp(req: [filename: string, opts?: misc.TMode | opts.IOptions]): string;
+  mkdtemp(req: [filename: string, opts?: misc.TMode | Parameters<FsSynchronousApi['mkdtempSync']>[1]]): string;
   trunc(req: [filename: string, len: number]): void;
   unlink(req: [filename: string]): void;
   readdir(req: [filename: string]): FsaNodeSyncAdapterEntry[];

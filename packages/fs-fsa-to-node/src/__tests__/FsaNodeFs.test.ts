@@ -292,6 +292,23 @@ onlyOnNode20('FsaNodeFs', () => {
       expect(data).toBe('test');
     });
 
+    test('leaves a caller-owned file descriptor open after reading and writing', async () => {
+      const { fs } = setup({ file: 'contents' });
+      const handle = await fs.promises.open('/file', 'r+');
+      await new Promise<void>((resolve, reject) =>
+        fs.readFile(handle.fd, (error, data) => {
+          if (error) return reject(error);
+          expect(data?.toString()).toBe('contents');
+          resolve();
+        }),
+      );
+      await new Promise<void>((resolve, reject) =>
+        fs.writeFile(handle.fd, 'replacement', error => (error ? reject(error) : resolve())),
+      );
+      await handle.close();
+      expect((await fs.promises.readFile('/file')).toString()).toBe('replacement');
+    });
+
     test('cannot read from closed file descriptor', async () => {
       const { fs } = setup({ folder: { file: 'test' }, 'empty-folder': null });
       const fd = await new Promise<number>(resolve => {

@@ -52,7 +52,11 @@ export interface FsSynchronousApi {
     length: number,
     position: number,
   ) => number;
-  readFileSync: (file: misc.TFileId, options?: opts.IReadFileOptions | string) => misc.TDataOut;
+  readFileSync: {
+    (file: misc.TFileId, options?: (opts.IReadFileOptions & { encoding?: 'buffer' }) | 'buffer'): Buffer;
+    (file: misc.TFileId, options: (opts.IReadFileOptions & { encoding: BufferEncoding }) | BufferEncoding): string;
+    (file: misc.TFileId, options?: opts.IReadFileOptions | string): misc.TDataOut;
+  };
   readvSync: (fd: number, buffers: ArrayBufferView[], position?: number | null) => number;
   realpathSync: (path: misc.PathLike, options?: opts.IRealpathOptions | string) => misc.TDataOut;
   renameSync: (oldPath: misc.PathLike, newPath: misc.PathLike) => void;

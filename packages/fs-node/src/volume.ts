@@ -315,9 +315,9 @@ export class Volume implements FsCallbackApi, FsSynchronousApi {
     this._core.fromJSON(json, mountpoint);
   }
 
-  public openSync = (path: PathLike, flags: TFlags, mode: TMode = MODE.DEFAULT): number => {
+  public openSync = (path: PathLike, flags: TFlags, mode?: TMode | null): number => {
     // Validate (1) mode; (2) path; (3) flags - in that order.
-    const modeNum = modeToNumber(mode);
+    const modeNum = modeToNumber(mode, MODE.DEFAULT);
     const fileName = pathToFilename(path);
     const flagsNum = flagsToNumber(flags);
     return this._core.open(fileName, flagsNum, modeNum, !(flagsNum & O_SYMLINK));
@@ -463,7 +463,7 @@ export class Volume implements FsCallbackApi, FsSynchronousApi {
       position?: number | null,
     ): number;
     (fd: number, buffer: Buffer | ArrayBufferView | DataView, options?: IWriteOptions | null): number;
-    (fd: number, str: string, position?: number | null, encoding?: BufferEncoding): number;
+    (fd: number, str: string, position?: number | null, encoding?: BufferEncoding | null): number;
   } = (fd: number, a: unknown, b?: unknown, c?: unknown, d?: unknown): number => {
     const [, buf, offset, length, position] = getWriteSyncArgs(fd, a, b, c, d);
     return this._write(fd, buf, offset, length, position);
@@ -634,7 +634,7 @@ export class Volume implements FsCallbackApi, FsSynchronousApi {
    * @param path
    * @param type
    */
-  public symlinkSync = (target: PathLike, path: PathLike, type?: symlink.Type) => {
+  public symlinkSync = (target: PathLike, path: PathLike, type?: symlink.Type | null) => {
     const targetFilename = pathToFilename(target);
     const pathFilename = pathToFilename(path);
     this._core.symlink(targetFilename, pathFilename);

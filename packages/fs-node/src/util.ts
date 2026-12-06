@@ -39,7 +39,7 @@ const MODE_DESC = 'must be a 32-bit unsigned integer or an octal string';
 // TODO: `mkdirSync`/`mkdir` must pass `'options.mode'` when the mode came from an options object;
 // Node names it that way (`lib/fs.js:1370`) and `getMkdirOptions` currently erases the distinction.
 /** `parseFileMode()` of `lib/internal/validators.js`. */
-export function modeToNumber(mode: misc.TMode | undefined, def?, name: string = 'mode'): number {
+export function modeToNumber(mode: misc.TMode | null | undefined, def?, name: string = 'mode'): number {
   let value: unknown = mode ?? def;
   if (typeof value === 'string') {
     if (!OCTAL_REG.test(value)) throw invalidArgValue(name, value, MODE_DESC);

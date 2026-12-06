@@ -37,8 +37,8 @@ export interface FsSynchronousApi {
   };
   mkdirSync: {
     (path: misc.PathLike, options: opts.IMkdirOptions & { recursive: true }): string | undefined;
-    (path: misc.PathLike, options?: misc.TMode | (opts.IMkdirOptions & { recursive?: false })): void;
-    (path: misc.PathLike, options?: misc.TMode | opts.IMkdirOptions): string | undefined;
+    (path: misc.PathLike, options?: misc.TMode | (opts.IMkdirOptions & { recursive?: false | undefined }) | null): void;
+    (path: misc.PathLike, options?: misc.TMode | opts.IMkdirOptions | null): string | undefined;
   };
   mkdtempSync: (prefix: string, options?: opts.IOptions) => misc.TDataOut;
   openSync: (path: misc.PathLike, flags: misc.TFlags, mode?: misc.TMode) => number;

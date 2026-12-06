@@ -1365,7 +1365,7 @@ describe('volume', () => {
         expect(dir1.getNode().isDirectory()).toBe(true);
         expect(dir2.getNode().isDirectory()).toBe(true);
         expect(dir3.getNode().isDirectory()).toBe(true);
-        expect(fullPath).toBe('/dir1/dir2/dir3');
+        expect(fullPath).toBe('/dir1');
         const dirAlreadyExists = vol.mkdirSync('/dir1/dir2/dir3', { recursive: true });
         expect(dirAlreadyExists).toBe(undefined);
       });

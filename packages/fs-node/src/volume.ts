@@ -200,10 +200,7 @@ export class Volume implements FsCallbackApi, FsSynchronousApi {
     };
   };
 
-  realpathSync: {
-    (path: PathLike, options?: opts.IRealpathOptions | string): TDataOut;
-    native: (path: PathLike, options?: opts.IRealpathOptions | string) => TDataOut;
-  };
+  realpathSync: FsSynchronousApi['realpathSync'] & { native: FsSynchronousApi['realpathSync'] };
 
   private promisesApi = new FsPromises(this, FileHandle);
 

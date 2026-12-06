@@ -30,7 +30,14 @@ export interface FsPromisesApi {
     (id: misc.TFileHandle, options?: opts.IReadFileOptions | string): Promise<misc.TDataOut>;
   };
   readlink: (path: misc.PathLike, options?: opts.IOptions) => Promise<misc.TDataOut>;
-  realpath: (path: misc.PathLike, options?: opts.IRealpathOptions | string) => Promise<misc.TDataOut>;
+  realpath: {
+    (
+      path: misc.PathLike,
+      options?: (opts.IRealpathOptions & { encoding?: BufferEncoding }) | BufferEncoding,
+    ): Promise<string>;
+    (path: misc.PathLike, options: (opts.IRealpathOptions & { encoding: 'buffer' }) | 'buffer'): Promise<Buffer>;
+    (path: misc.PathLike, options?: opts.IRealpathOptions | string): Promise<misc.TDataOut>;
+  };
   rename: (oldPath: misc.PathLike, newPath: misc.PathLike) => Promise<void>;
   rmdir: (path: misc.PathLike, options?: opts.IRmdirOptions) => Promise<void>;
   rm: (path: misc.PathLike, options?: opts.IRmOptions) => Promise<void>;

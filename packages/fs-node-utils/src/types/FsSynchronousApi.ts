@@ -21,7 +21,17 @@ export interface FsSynchronousApi {
   fsyncSync: (fd: number) => void;
   ftruncateSync: (fd: number, len?: number) => void;
   futimesSync: (fd: number, atime: misc.TTime, mtime: misc.TTime) => void;
-  globSync: (pattern: string | string[], options?: opts.IGlobOptions) => (string | misc.IDirent)[];
+  globSync: {
+    (
+      pattern: string | readonly string[],
+      options?: opts.IGlobOptions<string> & { withFileTypes?: false | undefined },
+    ): string[];
+    (
+      pattern: string | readonly string[],
+      options: opts.IGlobOptions<misc.IDirent & { name: string }> & { withFileTypes: true },
+    ): (misc.IDirent & { name: string })[];
+    (pattern: string | readonly string[], options: opts.IGlobOptions): string[] | (misc.IDirent & { name: string })[];
+  };
   lchmodSync: (path: misc.PathLike, mode: misc.TMode) => void;
   lchownSync: (path: misc.PathLike, uid: number, gid: number) => void;
   lutimesSync: (path: misc.PathLike, atime: number | string | Date, time: number | string | Date) => void;

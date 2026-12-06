@@ -1464,8 +1464,8 @@ export class Volume implements FsCallbackApi, FsSynchronousApi {
       .then(results => cb(null, results), cb);
   };
 
-  public globSync: FsSynchronousApi['globSync'] = (pattern: string, options?: opts.IGlobOptions) =>
-    globSync(this, pattern, options as any);
+  public globSync = ((pattern: string | readonly string[], options?: opts.IGlobOptions) =>
+    globSync(this, pattern, options as any)) as FsSynchronousApi['globSync'];
 
   /** @param errorPath Empty for the synchronous form, whose errors carry no `err.path`. */
   private readonly _opendir = (

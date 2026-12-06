@@ -57,6 +57,13 @@ describe('glob APIs', () => {
       expect(results).toEqual([]);
     });
 
+    (process.platform === 'win32' ? it : it.skip)('supports Windows paths in cwd', () => {
+      const { vol } = setup();
+      for (const cwd of ['C:\\test', 'c:/test', '\\test']) {
+        expect(vol.globSync('*.js', { cwd })).toEqual(['file1.js']);
+      }
+    });
+
     it('should respect maxdepth option', () => {
       const { vol } = setup();
       const results = vol.globSync('**/*.js', {

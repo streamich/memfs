@@ -223,7 +223,7 @@ export class FsPromises implements FsPromisesApi {
   public readonly writeFile = (
     id: misc.TFileHandle,
     data: misc.TPromisesData,
-    options?: opts.IWriteFileOptions,
+    options?: opts.IWriteFileOptions | BufferEncoding,
   ): Promise<void> => {
     const dataPromise = isReadableStream(data) ? streamToBuffer(data) : Promise.resolve(data);
     return dataPromise.then(data =>

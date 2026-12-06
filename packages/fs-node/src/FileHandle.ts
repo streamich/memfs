@@ -199,7 +199,10 @@ export class FileHandle extends EventEmitter implements IFileHandle {
     return { __proto__: null, bytesRead, buffers } as TFileHandleReadvResult;
   }
 
-  readFile(options?: opts.IReadFileOptions | string): Promise<TDataOut> {
+  readFile(): Promise<Buffer>;
+  readFile(options?: opts.IReadFileOptions | string): Promise<TDataOut>;
+  async readFile(options?: opts.IReadFileOptions | string): Promise<TDataOut> {
+    assertOpen(this.fd, 'readFile');
     return promisify(this.fs, 'readFile')(this.fd, options);
   }
 

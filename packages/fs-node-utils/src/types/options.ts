@@ -24,6 +24,10 @@ export interface IReadFileOptions extends IOptions {
 
 export type TReadFileBuffer = ArrayBufferView | ((size: number) => ArrayBufferView);
 
+export interface IReadFileOptionsWithSignal extends IReadFileSyncOptions {
+  signal?: AbortSignal | undefined;
+}
+
 export interface IWriteFileOptionsWithSignal extends IWriteFileSyncOptions {
   signal?: AbortSignal | undefined;
 }

@@ -22,6 +22,10 @@ export type TEncodingExtended = BufferEncoding | 'buffer';
 export type TFileId = PathLike | number; // Number is used as a file descriptor.
 export type TData = TDataOut | ArrayBufferView | DataView; // Data formats users can give us.
 export type TPromisesData = TData | Readable | Iterable<TData> | AsyncIterable<TData>;
+export type TReadFileHandle = {
+  readFile(): Promise<Buffer>;
+  stat(): Promise<{ size: number | bigint }>;
+};
 export type TWriteFileHandle = {
   write(data: Uint8Array, offset: number, length: number, position: null): Promise<{ bytesWritten: number }>;
   sync(): Promise<void>;
@@ -174,6 +178,7 @@ export interface IFileHandle extends EventEmitter {
     position?: number | null,
   ): Promise<TFileHandleReadResult>;
   readv(buffers: ArrayBufferView[], position?: number | null): Promise<TFileHandleReadvResult>;
+  readFile(): Promise<Buffer>;
   readFile(options?: IReadFileOptions | string): Promise<TDataOut>;
   stat(options?: IStatOptions): Promise<IStats>;
   sync(): Promise<void>;

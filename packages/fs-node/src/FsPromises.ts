@@ -1,6 +1,7 @@
-import { promisify } from './util';
-import { getWriteFileSyncOptions } from './options';
+import { bufferToEncoding, getReadFileBuffer, promisify } from './util';
+import { getReadFileSyncOptions, getWriteFileSyncOptions } from './options';
 import { dataToBuffer } from '@jsonjoy.com/fs-core';
+import { Buffer } from '@jsonjoy.com/fs-node-builtins/lib/internal/buffer';
 import { getCpOptions } from './cp';
 import { glob } from './glob';
 import { constants } from '@jsonjoy.com/fs-node-utils';
@@ -206,9 +207,29 @@ export class FsPromises implements FsPromisesApi {
   public readonly unlink = promisify(this.fs, 'unlink');
   public readonly utimes = promisify(this.fs, 'utimes');
 
-  public readonly readFile: FsPromisesApi['readFile'] = (id, options) => {
-    return promisify(this.fs, 'readFile')(id instanceof this.FileHandle ? id.fd : (id as misc.PathLike), options);
-  };
+  public readonly readFile = (async (
+    id: misc.PathLike | misc.TReadFileHandle,
+    options?: opts.IReadFileOptionsWithSignal | string | null,
+  ): Promise<misc.TDataOut> => {
+    const signal = typeof options === 'object' ? options?.signal : undefined;
+    const { encoding, flag, buffer } = getReadFileSyncOptions(options);
+    checkAborted(signal);
+    const suppliedHandle = typeof id === 'object' && id !== null && 'readFile' in id;
+    const handle = suppliedHandle ? id : await this.open(id, flag ?? 'r');
+    try {
+      checkAborted(signal);
+      const destination =
+        buffer === undefined ? undefined : getReadFileBuffer(Number((await handle.stat()).size), buffer);
+      checkAborted(signal);
+      const bytes = await handle.readFile();
+      checkAborted(signal);
+      if (!destination) return bufferToEncoding(Buffer.from(bytes), encoding);
+      destination.set(bytes);
+      return bufferToEncoding(destination.subarray(0, bytes.byteLength), encoding);
+    } finally {
+      if (!suppliedHandle) await handle.close();
+    }
+  }) as FsPromisesApi['readFile'];
 
   public readonly appendFile = (
     path: misc.TFileHandle,

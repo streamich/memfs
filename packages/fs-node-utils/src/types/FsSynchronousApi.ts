@@ -27,18 +27,24 @@ export interface FsSynchronousApi {
   lutimesSync: (path: misc.PathLike, atime: number | string | Date, time: number | string | Date) => void;
   linkSync: (existingPath: misc.PathLike, newPath: misc.PathLike) => void;
   lstatSync: {
-    (path: misc.PathLike, options: { bigint: false; throwIfNoEntry: false }): misc.IStats<number> | undefined;
-    (path: misc.PathLike, options: { bigint: false; throwIfNoEntry?: true | undefined }): misc.IStats<number>;
+    (
+      path: misc.PathLike,
+      options: { bigint?: false | undefined; throwIfNoEntry: false },
+    ): misc.IStats<number> | undefined;
+    (
+      path: misc.PathLike,
+      options: { bigint?: false | undefined; throwIfNoEntry?: true | undefined },
+    ): misc.IStats<number>;
     (path: misc.PathLike, options: { bigint: true; throwIfNoEntry: false }): misc.IStats<bigint> | undefined;
     (path: misc.PathLike, options: { bigint: true; throwIfNoEntry?: true | undefined }): misc.IStats<bigint>;
     (path: misc.PathLike, options: { throwIfNoEntry: false }): misc.IStats<number> | undefined;
-    (path: misc.PathLike, options: { throwIfNoEntry?: true | undefined }): misc.IStats<number>;
+    (path: misc.PathLike, options?: { throwIfNoEntry?: true | undefined }): misc.IStats<number>;
     (path: misc.PathLike): misc.IStats<number>;
   };
   mkdirSync: {
     (path: misc.PathLike, options: opts.IMkdirOptions & { recursive: true }): string | undefined;
-    (path: misc.PathLike, options?: misc.TMode | (opts.IMkdirOptions & { recursive?: false })): void;
-    (path: misc.PathLike, options?: misc.TMode | opts.IMkdirOptions): string | undefined;
+    (path: misc.PathLike, options?: misc.TMode | (opts.IMkdirOptions & { recursive?: false | undefined }) | null): void;
+    (path: misc.PathLike, options?: misc.TMode | opts.IMkdirOptions | null): string | undefined;
   };
   mkdtempSync: (prefix: string, options?: opts.IOptions) => misc.TDataOut;
   openSync: (path: misc.PathLike, flags: misc.TFlags, mode?: misc.TMode) => number;
@@ -59,12 +65,18 @@ export interface FsSynchronousApi {
   rmdirSync: (path: misc.PathLike, options?: opts.IRmdirOptions) => void;
   rmSync: (path: misc.PathLike, options?: opts.IRmOptions) => void;
   statSync: {
-    (path: misc.PathLike, options: { bigint: false; throwIfNoEntry: false }): misc.IStats<number> | undefined;
-    (path: misc.PathLike, options: { bigint: false; throwIfNoEntry?: true }): misc.IStats<number>;
+    (
+      path: misc.PathLike,
+      options: { bigint?: false | undefined; throwIfNoEntry: false },
+    ): misc.IStats<number> | undefined;
+    (
+      path: misc.PathLike,
+      options: { bigint?: false | undefined; throwIfNoEntry?: true | undefined },
+    ): misc.IStats<number>;
     (path: misc.PathLike, options: { bigint: true; throwIfNoEntry: false }): misc.IStats<bigint> | undefined;
-    (path: misc.PathLike, options: { bigint: true; throwIfNoEntry?: true }): misc.IStats<bigint>;
+    (path: misc.PathLike, options: { bigint: true; throwIfNoEntry?: true | undefined }): misc.IStats<bigint>;
     (path: misc.PathLike, options: { throwIfNoEntry: false }): misc.IStats<number> | undefined;
-    (path: misc.PathLike, options: { throwIfNoEntry?: true }): misc.IStats<number>;
+    (path: misc.PathLike, options?: { throwIfNoEntry?: true | undefined }): misc.IStats<number>;
     (path: misc.PathLike): misc.IStats<number>;
   };
   statfsSync: (path: misc.PathLike, options?: opts.IStafsOptions) => misc.IStatFs;

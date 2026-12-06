@@ -2,7 +2,19 @@ import type { constants } from '../constants';
 import * as misc from './misc';
 import * as opts from './options';
 
-export interface FsPromisesApi {
+type Stat<N extends misc.IStats<number>, B extends misc.IStats<bigint>> = {
+  (path: misc.PathLike, options?: { bigint?: false | undefined; throwIfNoEntry?: true | undefined }): Promise<N>;
+  (path: misc.PathLike, options: { bigint: true; throwIfNoEntry?: true | undefined }): Promise<B>;
+  (path: misc.PathLike, options: { bigint?: false | undefined; throwIfNoEntry: false }): Promise<N | undefined>;
+  (path: misc.PathLike, options: { bigint: true; throwIfNoEntry: false }): Promise<B | undefined>;
+  (path: misc.PathLike, options: opts.IStatOptions & { throwIfNoEntry?: true | undefined }): Promise<N | B>;
+  (path: misc.PathLike, options?: opts.IStatOptions): Promise<N | B | undefined>;
+};
+
+export interface FsPromisesApi<
+  N extends misc.IStats<number> = misc.IStats<number>,
+  B extends misc.IStats<bigint> = misc.IStats<bigint>,
+> {
   constants: typeof constants;
   FileHandle: new (...args: unknown[]) => misc.IFileHandle;
   access: (path: misc.PathLike, mode?: number) => Promise<void>;
@@ -15,8 +27,15 @@ export interface FsPromisesApi {
   lchown: (path: misc.PathLike, uid: number, gid: number) => Promise<void>;
   lutimes: (path: misc.PathLike, atime: misc.TTime, mtime: misc.TTime) => Promise<void>;
   link: (existingPath: misc.PathLike, newPath: misc.PathLike) => Promise<void>;
-  lstat: (path: misc.PathLike, options?: opts.IStatOptions) => Promise<misc.IStats>;
-  mkdir: (path: misc.PathLike, options?: misc.TMode | opts.IMkdirOptions) => Promise<string | undefined>;
+  lstat: Stat<misc.IStats<number>, misc.IStats<bigint>>;
+  mkdir: {
+    (path: misc.PathLike, options: opts.IMkdirOptions & { recursive: true }): Promise<string | undefined>;
+    (
+      path: misc.PathLike,
+      options?: misc.TMode | (opts.IMkdirOptions & { recursive?: false | undefined }) | null,
+    ): Promise<undefined>;
+    (path: misc.PathLike, options?: misc.TMode | opts.IMkdirOptions | null): Promise<string | undefined>;
+  };
   mkdtemp: (prefix: string, options?: opts.IOptions) => Promise<misc.TDataOut>;
   open: (path: misc.PathLike, flags?: misc.TFlags, mode?: misc.TMode) => Promise<misc.IFileHandle>;
   opendir: (path: misc.PathLike, options?: opts.IOpendirOptions) => Promise<misc.IDir>;
@@ -34,7 +53,7 @@ export interface FsPromisesApi {
   rename: (oldPath: misc.PathLike, newPath: misc.PathLike) => Promise<void>;
   rmdir: (path: misc.PathLike, options?: opts.IRmdirOptions) => Promise<void>;
   rm: (path: misc.PathLike, options?: opts.IRmOptions) => Promise<void>;
-  stat: (path: misc.PathLike, options?: opts.IStatOptions) => Promise<misc.IStats>;
+  stat: Stat<N, B>;
   statfs: (path: misc.PathLike, options?: opts.IStatOptions) => Promise<misc.IStatFs>;
   symlink: (target: misc.PathLike, path: misc.PathLike, type?: misc.symlink.Type) => Promise<void>;
   truncate: (path: misc.PathLike, len?: number) => Promise<void>;

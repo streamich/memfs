@@ -11,6 +11,21 @@ describe('mkdirSync', () => {
     expect(stat.isDirectory()).toBe(true);
   });
 
+  it('accepts Node mode strings, null options and explicit defaults', () => {
+    const vol = create();
+    vol.mkdirSync('/private', '700');
+    expect(vol.statSync('/private').mode & 0o777).toBe(0o700);
+    vol.mkdirSync('/public', null);
+    expect(vol.statSync('/public').mode & 0o777).toBe(0o777);
+    expect(vol.mkdirSync('/parents/child', { recursive: true, mode: undefined })).toBe('/parents');
+  });
+
+  it('keeps a file when fromJSON encounters a directory entry at its path', () => {
+    const vol = create({ '/file': 'contents' });
+    vol.fromJSON({ '/file': null });
+    expect(vol.readFileSync('/file', 'utf8')).toBe('contents');
+  });
+
   it('root directory is directory', () => {
     const vol = create();
     const stat = vol.statSync('/');

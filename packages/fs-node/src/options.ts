@@ -10,7 +10,7 @@ const mkdirDefaults: opts.IMkdirOptions = {
 };
 
 export const getMkdirOptions = (options): opts.IMkdirOptions => {
-  if (typeof options === 'number') return Object.assign({}, mkdirDefaults, { mode: options });
+  if (typeof options === 'number' || typeof options === 'string') return { ...mkdirDefaults, mode: options };
   return Object.assign({}, mkdirDefaults, options);
 };
 

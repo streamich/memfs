@@ -205,9 +205,9 @@ export class Volume implements FsCallbackApi, FsSynchronousApi {
     native: (path: PathLike, options?: opts.IRealpathOptions | string) => TDataOut;
   };
 
-  private promisesApi = new FsPromises(this, FileHandle);
+  private promisesApi = new FsPromises<Stats<number>, Stats<bigint>>(this, FileHandle);
 
-  get promises(): FsPromisesApi {
+  get promises(): FsPromisesApi<Stats<number>, Stats<bigint>> {
     if (this.promisesApi === null) throw new Error('Promise is not supported in this environment.');
     return this.promisesApi;
   }
@@ -280,7 +280,11 @@ export class Volume implements FsCallbackApi, FsSynchronousApi {
     };
   }
 
-  private wrapAsync<Args extends any[]>(method: (...args: Args) => void, args: Args, callback: misc.TCallback<any>) {
+  private wrapAsync<Args extends any[]>(
+    method: (...args: Args) => void,
+    args: Args,
+    callback: (error: misc.IError | null, result?: any) => void,
+  ) {
     validateCallback(callback);
     Promise.resolve().then(() => {
       let result;
@@ -720,15 +724,17 @@ export class Volume implements FsCallbackApi, FsSynchronousApi {
   }
 
   // TODO: make it prop
-  statSync(path: PathLike): Stats<number>;
-  statSync(path: PathLike, options: { throwIfNoEntry?: true }): Stats<number>;
-  statSync(path: PathLike, options: { throwIfNoEntry: false }): Stats<number> | undefined;
-  statSync(path: PathLike, options: { bigint: false; throwIfNoEntry?: true }): Stats<number>;
-  statSync(path: PathLike, options: { bigint: true; throwIfNoEntry?: true }): Stats<bigint>;
-  statSync(path: PathLike, options: { bigint: false; throwIfNoEntry: false }): Stats<number> | undefined;
+  statSync(path: PathLike, options?: { bigint?: false | undefined; throwIfNoEntry?: true | undefined }): Stats<number>;
+  statSync(path: PathLike, options: { bigint: true; throwIfNoEntry?: true | undefined }): Stats<bigint>;
+  statSync(path: PathLike, options: { bigint?: false | undefined; throwIfNoEntry: false }): Stats<number> | undefined;
   statSync(path: PathLike, options: { bigint: true; throwIfNoEntry: false }): Stats<bigint> | undefined;
+  statSync(
+    path: PathLike,
+    options: opts.IStatOptions & { throwIfNoEntry?: true | undefined },
+  ): Stats<number> | Stats<bigint>;
+  statSync(path: PathLike, options?: opts.IStatOptions): Stats<number> | Stats<bigint> | undefined;
   statSync(path: PathLike, options?: opts.IStatOptions): Stats | undefined {
-    const { bigint = true, throwIfNoEntry = true } = getStatOptions(options);
+    const { bigint = false, throwIfNoEntry = true } = getStatOptions(options);
 
     const result = this._stat(pathToFilename(path), bigint, throwIfNoEntry);
     if (result.ok) {
@@ -1037,7 +1043,7 @@ export class Volume implements FsCallbackApi, FsSynchronousApi {
     this._utimes(pathToFilename(path), toUnixTimestamp(atime), toUnixTimestamp(mtime), true);
   };
 
-  public utimes = (path: PathLike, atime: TTime, mtime: TTime, callback: misc.TCallback<void>) => {
+  public utimes = (path: PathLike, atime: TTime, mtime: TTime, callback: (error: misc.IError | null) => void) => {
     this.wrapAsync(
       this._utimes,
       [pathToFilename(path), toUnixTimestamp(atime), toUnixTimestamp(mtime), true],
@@ -1059,9 +1065,9 @@ export class Volume implements FsCallbackApi, FsSynchronousApi {
 
   public mkdirSync: {
     (path: PathLike, options: opts.IMkdirOptions & { recursive: true }): string | undefined;
-    (path: PathLike, options?: TMode | (opts.IMkdirOptions & { recursive?: false })): void;
-    (path: PathLike, options?: TMode | opts.IMkdirOptions): string | undefined;
-  } = (path: PathLike, options?: TMode | opts.IMkdirOptions): string | undefined => {
+    (path: PathLike, options?: TMode | (opts.IMkdirOptions & { recursive?: false | undefined }) | null): void;
+    (path: PathLike, options?: TMode | opts.IMkdirOptions | null): string | undefined;
+  } = (path: PathLike, options?: TMode | opts.IMkdirOptions | null): string | undefined => {
     const opts = getMkdirOptions(options);
     const modeNum = modeToNumber(opts.mode, 0o777);
     const filename = pathToFilename(path);
@@ -1070,14 +1076,24 @@ export class Volume implements FsCallbackApi, FsSynchronousApi {
   };
 
   public mkdir: {
+    (path: PathLike, callback: (error: misc.IError | null) => void): void;
+    (
+      path: PathLike,
+      options: TMode | opts.IMkdirOptions | null | undefined,
+      callback: (error: misc.IError | null, path?: string) => void,
+    ): void;
     (path: PathLike, callback: misc.TCallback<void>);
-    (path: PathLike, mode: TMode | (opts.IMkdirOptions & { recursive?: false }), callback: misc.TCallback<void>);
+    (
+      path: PathLike,
+      mode: TMode | (opts.IMkdirOptions & { recursive?: false | undefined }) | null | undefined,
+      callback: misc.TCallback<void>,
+    );
     (path: PathLike, mode: opts.IMkdirOptions & { recursive: true }, callback: misc.TCallback<string>);
-    (path: PathLike, mode: TMode | opts.IMkdirOptions, callback: misc.TCallback<string>);
+    (path: PathLike, mode: TMode | opts.IMkdirOptions | null | undefined, callback: misc.TCallback<string>);
   } = (
     path: PathLike,
-    a: misc.TCallback<void> | TMode | opts.IMkdirOptions,
-    b?: misc.TCallback<string> | misc.TCallback<void>,
+    a: ((error: misc.IError | null) => void) | TMode | opts.IMkdirOptions | null | undefined,
+    b?: ((error: misc.IError | null, path?: string) => void) | misc.TCallback<void>,
   ): void => {
     const opts: TMode | opts.IMkdirOptions = getMkdirOptions(a);
     const callback = validateCallback(typeof a === 'function' ? a : b!);
@@ -1123,11 +1139,12 @@ export class Volume implements FsCallbackApi, FsSynchronousApi {
   };
 
   public rmdir: {
+    (path: PathLike, callback: (error: misc.IError | null) => void): void;
     (path: PathLike, callback: misc.TCallback<void>);
     (path: PathLike, options: opts.IRmdirOptions, callback: misc.TCallback<void>);
-  } = (path: PathLike, a: misc.TCallback<void> | opts.IRmdirOptions, b?: misc.TCallback<void>) => {
+  } = (path: PathLike, a: ((error: misc.IError | null) => void) | opts.IRmdirOptions, b?: misc.TCallback<void>) => {
     const opts: opts.IRmdirOptions = getRmdirOptions(a);
-    const callback: misc.TCallback<void> = validateCallback(typeof a === 'function' ? a : b);
+    const callback = validateCallback(typeof a === 'function' ? a : b);
     this.wrapAsync(this._core.rmdir, [pathToFilename(path), opts.recursive], callback);
   };
 

@@ -5,6 +5,12 @@ const { S_IFMT, S_IFDIR, S_IFREG, S_IFBLK, S_IFCHR, S_IFLNK, S_IFIFO, S_IFSOCK }
 
 export type TStatNumber = number | bigint;
 
+type TemporalInstant = typeof globalThis extends { Temporal: { Instant: new (epochNanoseconds: bigint) => infer T } }
+  ? T
+  : unknown;
+
+const NS_PER_MS = 1_000_000n;
+
 /**
  * Statistics about a file/directory, like `fs.Stats`.
  */
@@ -68,6 +74,10 @@ export class Stats<T = TStatNumber> {
   mtime: Date;
   ctime: Date;
   birthtime: Date;
+  declare atimeInstant: TemporalInstant;
+  declare mtimeInstant: TemporalInstant;
+  declare ctimeInstant: TemporalInstant;
+  declare birthtimeInstant: TemporalInstant;
 
   atimeMs: T;
   mtimeMs: T;
@@ -114,6 +124,30 @@ export class Stats<T = TStatNumber> {
 
   isSocket(): boolean {
     return this._checkModeProperty(S_IFSOCK);
+  }
+}
+
+const { Temporal } = globalThis as typeof globalThis & {
+  Temporal?: { Instant: new (epochNanoseconds: bigint) => TemporalInstant };
+};
+if (Temporal) {
+  for (const time of ['atime', 'mtime', 'ctime', 'birthtime'] as const) {
+    const name = time + 'Instant';
+    const store = (stats: Stats, value: TemporalInstant) => {
+      Object.defineProperty(stats, name, { value, configurable: true, enumerable: true, writable: true });
+      return value;
+    };
+    Object.defineProperty(Stats.prototype, name, {
+      configurable: true,
+      enumerable: true,
+      get(this: Stats) {
+        const epochNanoseconds = this[`${time}Ns`] ?? BigInt(this[`${time}Ms`]) * NS_PER_MS;
+        return store(this, new Temporal.Instant(epochNanoseconds));
+      },
+      set(this: Stats, instant: TemporalInstant) {
+        store(this, instant);
+      },
+    });
   }
 }
 

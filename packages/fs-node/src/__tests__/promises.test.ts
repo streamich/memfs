@@ -696,6 +696,15 @@ describe('Promises API', () => {
       return expect(promises.rmdir('/bar')).rejects.toBeInstanceOf(Error);
     });
   });
+  it('infers numeric stats by default and bigint stats when requested', async () => {
+    const vol = Volume.fromJSON({ '/file': 'hello' });
+    for (const readStats of [vol.promises.stat, vol.promises.lstat]) {
+      const size: number = (await readStats('/file')).size;
+      const bigSize: bigint = (await readStats('/file', { bigint: true })).size;
+      expect(size).toBe(5);
+      expect(bigSize).toBe(BigInt(5));
+    }
+  });
   describe('stat(path)', () => {
     const vol = new Volume();
     const { promises } = vol;

@@ -1,4 +1,6 @@
-import { isReadableStream, promisify, streamToBuffer } from './util';
+import { promisify } from './util';
+import { getWriteFileSyncOptions } from './options';
+import { dataToBuffer } from '@jsonjoy.com/fs-core';
 import { getCpOptions } from './cp';
 import { glob } from './glob';
 import { constants } from '@jsonjoy.com/fs-node-utils';
@@ -156,6 +158,10 @@ class FSWatchAsyncIterator implements AsyncIterableIterator<{ eventType: string;
   }
 }
 
+const checkAborted = (signal?: AbortSignal) => {
+  if (signal?.aborted) throw newAbortError(signal);
+};
+
 export class FsPromises implements FsPromisesApi {
   public readonly constants = constants;
 
@@ -220,15 +226,33 @@ export class FsPromises implements FsPromisesApi {
     return promisify(this.fs, 'open', fd => new this.FileHandle(this.fs, fd))(path, flags, mode);
   };
 
-  public readonly writeFile = (
-    id: misc.TFileHandle,
+  public readonly writeFile = async (
+    id: misc.PathLike | misc.TWriteFileHandle,
     data: misc.TPromisesData,
-    options?: opts.IWriteFileOptions,
+    options?: opts.IWriteFileOptionsWithSignal | BufferEncoding | null,
   ): Promise<void> => {
-    const dataPromise = isReadableStream(data) ? streamToBuffer(data) : Promise.resolve(data);
-    return dataPromise.then(data =>
-      promisify(this.fs, 'writeFile')(id instanceof this.FileHandle ? id.fd : (id as misc.PathLike), data, options),
-    );
+    const signal = typeof options === 'object' ? options?.signal : undefined;
+    const { encoding, flag, mode, flush } = getWriteFileSyncOptions(options, 'w');
+    checkAborted(signal);
+    const suppliedHandle = typeof id === 'object' && id !== null && 'sync' in id;
+    const handle = suppliedHandle ? id : await this.open(id, flag, mode);
+    try {
+      const chunks = typeof data === 'string' || ArrayBuffer.isView(data) ? [data] : data;
+      for await (const chunk of chunks) {
+        checkAborted(signal);
+        const bytes = dataToBuffer(chunk, encoding);
+        let offset = 0;
+        while (offset < bytes.byteLength) {
+          checkAborted(signal);
+          const { bytesWritten } = await handle.write(bytes, offset, bytes.byteLength - offset, null);
+          offset += bytesWritten;
+        }
+      }
+      checkAborted(signal);
+      if (flush) await handle.sync();
+    } finally {
+      if (!suppliedHandle) await handle.close();
+    }
   };
 
   public readonly watch = (

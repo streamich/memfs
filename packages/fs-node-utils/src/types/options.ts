@@ -11,8 +11,27 @@ export interface IFileOptions extends IOptions {
 
 export interface IWriteFileOptions extends IFileOptions {}
 
+export interface IWriteFileSyncOptions {
+  encoding?: TEncodingExtended | null | undefined;
+  flag?: TFlags | undefined;
+  mode?: TMode | undefined;
+  flush?: boolean | undefined;
+}
+
 export interface IReadFileOptions extends IOptions {
   flag?: TFlags;
+}
+
+export type TReadFileBuffer = ArrayBufferView | ((size: number) => ArrayBufferView);
+
+export interface IWriteFileOptionsWithSignal extends IWriteFileSyncOptions {
+  signal?: AbortSignal | undefined;
+}
+
+export interface IReadFileSyncOptions {
+  encoding?: TEncodingExtended | null | undefined;
+  flag?: TFlags | undefined;
+  buffer?: TReadFileBuffer | undefined;
 }
 
 export interface IRealpathOptions {

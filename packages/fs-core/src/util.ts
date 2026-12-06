@@ -73,7 +73,7 @@ export function validateFd(fd) {
 
 export function dataToBuffer(data: misc.TData, encoding: misc.TEncodingExtended = ENCODING_UTF8): Buffer {
   if (Buffer.isBuffer(data)) return data;
-  else if (data instanceof Uint8Array) return bufferFrom(data);
+  else if (ArrayBuffer.isView(data)) return bufferFrom(new Uint8Array(data.buffer, data.byteOffset, data.byteLength));
   else if (encoding === 'buffer') return bufferFrom(String(data), 'utf8');
   else return bufferFrom(String(data), encoding);
 }

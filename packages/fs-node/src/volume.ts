@@ -52,6 +52,7 @@ import {
   getMkdirOptions,
   getOptions,
   getReadFileOptions,
+  getReadFileSyncOptions,
   getReaddirOptions,
   getReaddirOptsAndCb,
   getRmOptsAndCb,
@@ -66,6 +67,7 @@ import {
   getRealpathOptsAndCb,
   getRealpathOptions,
   getWriteFileOptions,
+  getWriteFileSyncOptions,
   writeFileDefaults,
   getOpendirOptsAndCb,
   getOpendirOptions,
@@ -81,6 +83,7 @@ import {
   flagsToNumber,
   getWriteArgs,
   bufferToEncoding,
+  getReadFileBuffer,
   getWriteSyncArgs,
 } from './util';
 import {
@@ -410,7 +413,12 @@ export class Volume implements FsCallbackApi, FsSynchronousApi {
     return this._core.readv(fd, buffers, seek);
   };
 
-  private readonly _readfile = (id: TFileId, flagsNum: number, encoding: BufferEncoding): Buffer | string => {
+  private readonly _readfile = (
+    id: TFileId,
+    flagsNum: number,
+    encoding?: TEncodingExtended | null,
+    bufferOption?: opts.TReadFileBuffer,
+  ): TDataOut => {
     let result: Buffer | string;
     const isUserFd = typeof id === 'number';
     const userOwnsFd: boolean = isUserFd && isFd(id);
@@ -420,6 +428,13 @@ export class Volume implements FsCallbackApi, FsSynchronousApi {
     try {
       const file = this._core.getFileByFdOrThrow(fd, 'fstat');
       if (file.node.isDirectory()) throw createError(ERROR_CODE.EISDIR, 'read');
+      if (bufferOption !== undefined) {
+        const size = file.getSize();
+        const destination = getReadFileBuffer(size, bufferOption);
+        const bytesRead = file.read(destination, 0, size);
+        return bufferToEncoding(destination.subarray(0, bytesRead), encoding);
+      }
+
       const buffer = file.getBuffer();
       const start = userOwnsFd ? Math.min(file.position, buffer.length) : 0;
       file.position = buffer.length;
@@ -432,11 +447,10 @@ export class Volume implements FsCallbackApi, FsSynchronousApi {
     return result;
   };
 
-  public readFileSync = (file: TFileId, options?: opts.IReadFileOptions | string): TDataOut => {
-    const opts = getReadFileOptions(options);
-    const flagsNum = flagsToNumber(opts.flag);
-    return this._readfile(file, flagsNum, opts.encoding as BufferEncoding);
-  };
+  public readFileSync = ((file: TFileId, options?: opts.IReadFileSyncOptions | string | null): TDataOut => {
+    const { encoding, flag, buffer } = getReadFileSyncOptions(options);
+    return this._readfile(file, flagsToNumber(flag ?? 'r'), encoding, buffer);
+  }) as FsSynchronousApi['readFileSync'];
 
   public readFile: {
     (id: TFileId, callback: misc.TCallback<TDataOut>);
@@ -549,12 +563,19 @@ export class Volume implements FsCallbackApi, FsSynchronousApi {
     return this.writevBase(fd, buffers, seek);
   };
 
-  public writeFileSync = (id: TFileId, data: TData, options?: opts.IWriteFileOptions): void => {
-    const opts = getWriteFileOptions(options);
-    const flagsNum = flagsToNumber(opts.flag);
-    const modeNum = modeToNumber(opts.mode);
-    const buf = dataToBuffer(data, opts.encoding);
-    this._core.writeFile(id, buf, flagsNum, modeNum);
+  public writeFileSync = (
+    id: TFileId,
+    data: TData,
+    options?: opts.IWriteFileSyncOptions | BufferEncoding | null,
+  ): void => {
+    const { encoding, flag, mode, flush } = getWriteFileSyncOptions(options, 'w');
+    this._core.writeFile(
+      id,
+      dataToBuffer(data, encoding),
+      flagsToNumber(flag),
+      modeToNumber(mode),
+      flush ? this.fsyncSync : undefined,
+    );
   };
 
   public writeFile: {
@@ -853,11 +874,15 @@ export class Volume implements FsCallbackApi, FsSynchronousApi {
     this.wrapAsync(this._access, [filename, mode], callback);
   };
 
-  public appendFileSync = (id: TFileId, data: TData, options?: IAppendFileOptions | string) => {
-    const opts = getAppendFileOpts(options);
-    // Force append behavior when using a supplied file descriptor.
-    if (!opts.flag || isFd(id)) opts.flag = 'a';
-    this.writeFileSync(id, data, opts);
+  public appendFileSync = (id: TFileId, data: TData, options?: opts.IWriteFileSyncOptions | string | null) => {
+    const { encoding, flag, mode, flush } = getWriteFileSyncOptions(options, 'a');
+    this._core.writeFile(
+      id,
+      dataToBuffer(data, encoding),
+      flagsToNumber(isFd(id) ? 'a' : flag),
+      modeToNumber(mode),
+      flush ? this.fsyncSync : undefined,
+    );
   };
 
   public appendFile: {

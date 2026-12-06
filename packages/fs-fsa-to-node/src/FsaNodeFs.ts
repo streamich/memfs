@@ -1109,7 +1109,7 @@ export class FsaNodeFs extends FsaNodeCore implements FsCallbackApi, FsSynchrono
     this.getSyncAdapter().call('unlink', [filename]);
   };
 
-  public readonly readdirSync: FsSynchronousApi['readdirSync'] = (
+  public readonly readdirSync = ((
     path: misc.PathLike,
     options?: opts.IReaddirOptions | string,
   ): misc.TDataOut[] | misc.IDirent[] => {
@@ -1136,7 +1136,7 @@ export class FsaNodeFs extends FsaNodeCore implements FsCallbackApi, FsSynchrono
     const list = walk(filename, parentPath);
     if (opts.withFileTypes) return list;
     return list.map(dirent => util.bufferToEncoding(Buffer.from(direntToRelative(dirent, parentPath)), opts.encoding));
-  };
+  }) as FsSynchronousApi['readdirSync'];
 
   public readonly realpathSync: FsSynchronousApi['realpathSync'] = (
     path: misc.PathLike,

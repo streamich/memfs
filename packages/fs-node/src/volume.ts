@@ -911,10 +911,20 @@ export class Volume implements FsCallbackApi, FsSynchronousApi {
     });
   };
 
-  public readdirSync = (path: PathLike, options?: opts.IReaddirOptions | string): TDataOut[] | Dirent[] => {
+  public readdirSync = ((path: PathLike, options?: opts.IReaddirOptions | string): TDataOut[] | Dirent[] => {
     const opts = getReaddirOptions(options);
     const filename = pathToFilename(path);
     return this._readdir(filename, opts);
+  }) as {
+    (
+      path: PathLike,
+      options: opts.IReaddirOptions & { encoding?: BufferEncoding; withFileTypes: true },
+    ): (Dirent & { name: string })[];
+    (
+      path: PathLike,
+      options?: (opts.IReaddirOptions & { encoding?: BufferEncoding; withFileTypes?: false }) | BufferEncoding,
+    ): string[];
+    (path: PathLike, options?: opts.IReaddirOptions | string): TDataOut[] | Dirent[];
   };
 
   public readdir: {

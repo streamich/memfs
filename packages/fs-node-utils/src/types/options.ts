@@ -74,10 +74,10 @@ export interface IRmdirOptions {
 }
 
 export interface IRmOptions {
-  force?: boolean;
-  maxRetries?: number;
-  recursive?: boolean;
-  retryDelay?: number;
+  force?: boolean | undefined;
+  maxRetries?: number | undefined;
+  recursive?: boolean | undefined;
+  retryDelay?: number | undefined;
 }
 
 export interface IWatchFileOptions {

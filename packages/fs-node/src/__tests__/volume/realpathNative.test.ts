@@ -64,6 +64,14 @@ describe('.realpath.native(...)', () => {
 });
 
 describe('.realpathSync.native(...)', () => {
+  (process.platform === 'win32' ? it : it.skip)('preserves the drive of a Windows absolute path', async () => {
+    const vol = create({ '/virtual/target.txt': 'contents' });
+    vol.symlinkSync('C:\\virtual\\target.txt', 'C:\\virtual\\link.txt');
+    expect(vol.realpathSync('C:\\virtual\\link.txt')).toBe('C:\\virtual\\target.txt');
+    expect(vol.realpathSync.native('C:\\virtual\\link.txt', 'buffer')).toEqual(Buffer.from('C:\\virtual\\target.txt'));
+    expect(await vol.promises.realpath('C:\\virtual\\link.txt')).toBe('C:\\virtual\\target.txt');
+  });
+
   it('works with symlinks', () => {
     const vol = create({});
     vol.mkdirSync('/a');

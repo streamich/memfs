@@ -878,14 +878,15 @@ export class Volume implements FsCallbackApi, FsSynchronousApi {
     // Check we have permissions
     if (!node.canRead()) throw createError(ERROR_CODE.EACCES, 'scandir', filename);
     const list: Dirent[] = []; // output list
+    const encoding = options.recursive && !options.withFileTypes ? undefined : options.encoding;
     for (const name of link.children.keys()) {
       const child = link.getChild(name);
       if (!child || name === '.' || name === '..') continue;
       // TODO: pass the path readdir was given as `parentPath`, as `Dir` does: Node keeps it verbatim.
-      list.push(Dirent.build(child, options.encoding));
+      list.push(Dirent.build(child, encoding));
       // recursion
       if (options.recursive && child.children.size) {
-        const recurseOptions = { ...options, recursive: true, withFileTypes: true };
+        const recurseOptions = { ...options, encoding, recursive: true, withFileTypes: true };
         const childList = this._readdir(child.getPath(), recurseOptions) as Dirent[];
         list.push(...childList);
       }
@@ -905,17 +906,17 @@ export class Volume implements FsCallbackApi, FsSynchronousApi {
         if (isWin) {
           fullPath = fullPath.replace(/\\/g, '/');
         }
-        return fullPath.replace(filename2 + posix.sep, '');
+        return strToEncoding(fullPath.replace(filename2 + posix.sep, ''), options.encoding ?? undefined);
       }
       return dirent.name;
     });
   };
 
-  public readdirSync = (path: PathLike, options?: opts.IReaddirOptions | string): TDataOut[] | Dirent[] => {
+  public readdirSync = ((path: PathLike, options?: opts.IReaddirOptions | string | null): TDataOut[] | Dirent[] => {
     const opts = getReaddirOptions(options);
     const filename = pathToFilename(path);
     return this._readdir(filename, opts);
-  };
+  }) as FsSynchronousApi['readdirSync'];
 
   public readdir: {
     (path: PathLike, callback: misc.TCallback<TDataOut[] | Dirent[]>);

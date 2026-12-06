@@ -57,9 +57,10 @@ export interface IFileHandleWriteStreamOptions {
   flush?: boolean;
 }
 
-export interface IReaddirOptions extends IOptions {
-  recursive?: boolean;
-  withFileTypes?: boolean;
+export interface IReaddirOptions<TEncoding extends TEncodingExtended = TEncodingExtended> {
+  encoding?: TEncoding | null | undefined;
+  recursive?: boolean | undefined;
+  withFileTypes?: boolean | undefined;
 }
 
 export interface IMkdirOptions {

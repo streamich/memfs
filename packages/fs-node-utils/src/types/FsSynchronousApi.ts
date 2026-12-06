@@ -43,7 +43,29 @@ export interface FsSynchronousApi {
   mkdtempSync: (prefix: string, options?: opts.IOptions) => misc.TDataOut;
   openSync: (path: misc.PathLike, flags: misc.TFlags, mode?: misc.TMode) => number;
   opendirSync: (path: misc.PathLike, options?: opts.IOpendirOptions) => misc.IDir;
-  readdirSync: (path: misc.PathLike, options?: opts.IReaddirOptions | string) => misc.TDataOut[] | misc.IDirent[];
+  readdirSync: {
+    (
+      path: misc.PathLike,
+      options?: (opts.IReaddirOptions<BufferEncoding> & { withFileTypes?: false | undefined }) | BufferEncoding | null,
+    ): string[];
+    (
+      path: misc.PathLike,
+      options: (opts.IReaddirOptions<'buffer'> & { encoding: 'buffer'; withFileTypes?: false | undefined }) | 'buffer',
+    ): ReturnType<typeof Buffer.alloc>[];
+    (
+      path: misc.PathLike,
+      options?: (opts.IReaddirOptions & { withFileTypes?: false | undefined }) | string | null,
+    ): string[] | ReturnType<typeof Buffer.alloc>[];
+    (
+      path: misc.PathLike,
+      options: opts.IReaddirOptions<BufferEncoding> & { withFileTypes: true },
+    ): (misc.IDirent & { name: string })[];
+    (
+      path: misc.PathLike,
+      options: opts.IReaddirOptions<'buffer'> & { encoding: 'buffer'; withFileTypes: true },
+    ): (misc.IDirent & { name: ReturnType<typeof Buffer.alloc> })[];
+    (path: misc.PathLike, options?: opts.IReaddirOptions | string | null): misc.TDataOut[] | misc.IDirent[];
+  };
   readlinkSync: (path: misc.PathLike, options?: opts.IOptions) => misc.TDataOut;
   readSync: (
     fd: number,

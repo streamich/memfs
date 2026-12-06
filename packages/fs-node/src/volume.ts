@@ -66,6 +66,7 @@ import {
   getRealpathOptsAndCb,
   getRealpathOptions,
   getWriteFileOptions,
+  getWriteFileSyncOptions,
   writeFileDefaults,
   getOpendirOptsAndCb,
   getOpendirOptions,
@@ -549,12 +550,19 @@ export class Volume implements FsCallbackApi, FsSynchronousApi {
     return this.writevBase(fd, buffers, seek);
   };
 
-  public writeFileSync = (id: TFileId, data: TData, options?: opts.IWriteFileOptions): void => {
-    const opts = getWriteFileOptions(options);
-    const flagsNum = flagsToNumber(opts.flag);
-    const modeNum = modeToNumber(opts.mode);
-    const buf = dataToBuffer(data, opts.encoding);
-    this._core.writeFile(id, buf, flagsNum, modeNum);
+  public writeFileSync = (
+    id: TFileId,
+    data: TData,
+    options?: opts.IWriteFileSyncOptions | BufferEncoding | null,
+  ): void => {
+    const { encoding, flag, mode, flush } = getWriteFileSyncOptions(options, 'w');
+    this._core.writeFile(
+      id,
+      dataToBuffer(data, encoding),
+      flagsToNumber(flag),
+      modeToNumber(mode),
+      flush ? this.fsyncSync : undefined,
+    );
   };
 
   public writeFile: {
@@ -853,11 +861,15 @@ export class Volume implements FsCallbackApi, FsSynchronousApi {
     this.wrapAsync(this._access, [filename, mode], callback);
   };
 
-  public appendFileSync = (id: TFileId, data: TData, options?: IAppendFileOptions | string) => {
-    const opts = getAppendFileOpts(options);
-    // Force append behavior when using a supplied file descriptor.
-    if (!opts.flag || isFd(id)) opts.flag = 'a';
-    this.writeFileSync(id, data, opts);
+  public appendFileSync = (id: TFileId, data: TData, options?: opts.IWriteFileSyncOptions | string | null) => {
+    const { encoding, flag, mode, flush } = getWriteFileSyncOptions(options, 'a');
+    this._core.writeFile(
+      id,
+      dataToBuffer(data, encoding),
+      flagsToNumber(isFd(id) ? 'a' : flag),
+      modeToNumber(mode),
+      flush ? this.fsyncSync : undefined,
+    );
   };
 
   public appendFile: {

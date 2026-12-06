@@ -170,9 +170,8 @@ export class FsaNodeFs extends FsaNodeCore implements FsCallbackApi, FsSynchrono
         return util.bufferToEncoding(buffer, opts.encoding);
       } finally {
         try {
-          const idWasFd = typeof originalFd === 'number' && originalFd >= 0;
-          if (idWasFd) await this.__close(originalFd);
-        } catch {}
+          if (originalFd === -1 && fd >= 0) await this.__close(fd);
+        } catch (error) {}
       }
     })()
       .then(data => callback(null, data))
@@ -263,9 +262,8 @@ export class FsaNodeFs extends FsaNodeCore implements FsCallbackApi, FsSynchrono
         await writable.close();
       } finally {
         try {
-          const idWasFd = typeof originalFd === 'number' && originalFd >= 0;
-          if (idWasFd) await this.__close(originalFd);
-        } catch {}
+          if (originalFd === -1 && fd >= 0) await this.__close(fd);
+        } catch (error) {}
       }
     })().then(
       () => cb(null),

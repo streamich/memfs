@@ -432,11 +432,11 @@ export class Volume implements FsCallbackApi, FsSynchronousApi {
     return result;
   };
 
-  public readFileSync = (file: TFileId, options?: opts.IReadFileOptions | string): TDataOut => {
+  public readFileSync = ((file: TFileId, options?: opts.IReadFileOptions | string): TDataOut => {
     const opts = getReadFileOptions(options);
     const flagsNum = flagsToNumber(opts.flag);
     return this._readfile(file, flagsNum, opts.encoding as BufferEncoding);
-  };
+  }) as FsSynchronousApi['readFileSync'];
 
   public readFile: {
     (id: TFileId, callback: misc.TCallback<TDataOut>);

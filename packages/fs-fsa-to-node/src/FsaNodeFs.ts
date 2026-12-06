@@ -972,10 +972,7 @@ export class FsaNodeFs extends FsaNodeCore implements FsCallbackApi, FsSynchrono
     adapter.call('access', [filename, mode]);
   };
 
-  public readonly readFileSync: FsSynchronousApi['readFileSync'] = (
-    id: misc.TFileId,
-    options?: opts.IReadFileOptions | string,
-  ): misc.TDataOut => {
+  public readonly readFileSync = ((id: misc.TFileId, options?: opts.IReadFileOptions | string): misc.TDataOut => {
     const opts = optHelpers.getReadFileOptions(options);
     const flagsNum = util.flagsToNumber(opts.flag);
     const filename = this.getFileName(id, 'fstat');
@@ -983,7 +980,7 @@ export class FsaNodeFs extends FsaNodeCore implements FsCallbackApi, FsSynchrono
     const uint8 = adapter.call('readFile', [filename, opts]);
     const buffer = Buffer.from(uint8.buffer, uint8.byteOffset, uint8.byteLength);
     return util.bufferToEncoding(buffer, opts.encoding);
-  };
+  }) as FsSynchronousApi['readFileSync'];
 
   public readonly writeFileSync: FsSynchronousApi['writeFileSync'] = (
     id: misc.TFileId,

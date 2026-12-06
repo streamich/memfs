@@ -91,6 +91,19 @@ describe('.readFile()', () => {
 });
 
 describe('.readFileSync()', () => {
+  it('infers text or bytes from the encoding', () => {
+    const { fs } = memfs({ '/foo': 'hello' });
+    const fromString: string = fs.readFileSync('/foo', 'utf8');
+    const fromObject: string = fs.readFileSync('/foo', { encoding: 'utf8', flag: 'r' });
+    const defaults: Buffer = fs.readFileSync('/foo');
+    const fromBufferEncoding: Buffer = fs.readFileSync('/foo', 'buffer');
+
+    expect(fromString).toBe('hello');
+    expect(fromObject).toBe('hello');
+    expect(defaults).toEqual(Buffer.from('hello'));
+    expect(fromBufferEncoding).toEqual(Buffer.from('hello'));
+  });
+
   it('throws ENOTDIR when reading file with trailing slash', () => {
     const { fs } = memfs({ '/foo': 'hello' });
 

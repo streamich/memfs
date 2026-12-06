@@ -15,6 +15,13 @@ describe('rmSync', () => {
     });
   });
 
+  it('applies defaults for explicit undefined options', () => {
+    const vol = create({ '/file': 'contents' });
+    vol.rmSync('/file', { force: undefined, recursive: undefined, maxRetries: undefined, retryDelay: undefined });
+    expect(vol.existsSync('/file')).toBe(false);
+    expect(() => vol.rmSync('/missing', { force: undefined })).toThrow(expect.objectContaining({ code: 'ENOENT' }));
+  });
+
   it('removes a single file', () => {
     const vol = create({
       '/a/b/c.txt': 'content',

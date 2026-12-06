@@ -1,6 +1,16 @@
 import { create } from '../util';
 
 describe('.readSync(fd, buffer, offset, length, position)', () => {
+  it('supports the Node options overload with an explicit undefined offset', () => {
+    const vol = create({ '/file': 'abc' });
+    const { readSync }: Pick<typeof import('node:fs'), 'readSync'> = vol;
+    const fd = vol.openSync('/file', 'r');
+    const result = new Uint8Array(2);
+
+    expect(readSync(fd, result, { offset: undefined, length: 2, position: 1n })).toBe(2);
+    expect(result).toEqual(Uint8Array.from([98, 99]));
+  });
+
   it('Basic read file', () => {
     const vol = create({ '/test.txt': '01234567' });
     const buf = Buffer.alloc(3, 0);

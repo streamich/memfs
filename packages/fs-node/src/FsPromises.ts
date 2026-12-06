@@ -185,7 +185,7 @@ export class FsPromises implements FsPromisesApi {
   public readonly lchmod = promisify(this.fs, 'lchmod');
   public readonly lchown = promisify(this.fs, 'lchown');
   public readonly link = promisify(this.fs, 'link');
-  public readonly lstat = promisify(this.fs, 'lstat');
+  public readonly lstat: FsPromisesApi['lstat'] = promisify(this.fs, 'lstat');
   public readonly mkdir = promisify(this.fs, 'mkdir');
   public readonly mkdtemp = promisify(this.fs, 'mkdtemp');
   public readonly readdir = promisify(this.fs, 'readdir');
@@ -194,7 +194,7 @@ export class FsPromises implements FsPromisesApi {
   public readonly rename = promisify(this.fs, 'rename');
   public readonly rmdir = promisify(this.fs, 'rmdir');
   public readonly rm = promisify(this.fs, 'rm');
-  public readonly stat = promisify(this.fs, 'stat');
+  public readonly stat: FsPromisesApi['stat'] = promisify(this.fs, 'stat');
   public readonly symlink = promisify(this.fs, 'symlink');
   public readonly truncate = promisify(this.fs, 'truncate');
   public readonly unlink = promisify(this.fs, 'unlink');

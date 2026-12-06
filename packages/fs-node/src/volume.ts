@@ -239,7 +239,9 @@ export class Volume implements FsCallbackApi, FsSynchronousApi {
     const _realpath = (filename: string, encoding: TEncodingExtended | undefined): TDataOut => {
       // TODO: Node's JS realpath reports the failing 'lstat'. But realpath.native says 'realpath'.
       const realLink = this._core.getResolvedLinkOrThrow(filename, 'realpath');
-      return strToEncoding(realLink.getPath() || '/', encoding);
+      const canonical = realLink.getPath() || '/';
+      const drive = isWin ? /^([a-z]:)[\\/]/i.exec(filename)?.[1] : undefined;
+      return strToEncoding(drive ? drive + canonical.replace(/\//g, '\\') : canonical, encoding);
     };
     const realpathImpl = (
       path: PathLike,

@@ -82,9 +82,9 @@ const readPosition = (position: number | bigint): number | null => {
 };
 
 export interface IReadOptions {
-  offset?: number | null;
-  length?: number | null;
-  position?: number | bigint | null;
+  offset?: number | null | undefined;
+  length?: number | null | undefined;
+  position?: number | bigint | null | undefined;
 }
 
 export interface IReadParams extends IReadOptions {

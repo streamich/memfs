@@ -43,7 +43,17 @@ export interface FsSynchronousApi {
   mkdtempSync: (prefix: string, options?: opts.IOptions) => misc.TDataOut;
   openSync: (path: misc.PathLike, flags: misc.TFlags, mode?: misc.TMode) => number;
   opendirSync: (path: misc.PathLike, options?: opts.IOpendirOptions) => misc.IDir;
-  readdirSync: (path: misc.PathLike, options?: opts.IReaddirOptions | string) => misc.TDataOut[] | misc.IDirent[];
+  readdirSync: {
+    (
+      path: misc.PathLike,
+      options: opts.IReaddirOptions & { encoding?: BufferEncoding; withFileTypes: true },
+    ): (misc.IDirent & { name: string })[];
+    (
+      path: misc.PathLike,
+      options?: (opts.IReaddirOptions & { encoding?: BufferEncoding; withFileTypes?: false }) | BufferEncoding,
+    ): string[];
+    (path: misc.PathLike, options?: opts.IReaddirOptions | string): misc.TDataOut[] | misc.IDirent[];
+  };
   readlinkSync: (path: misc.PathLike, options?: opts.IOptions) => misc.TDataOut;
   readSync: (
     fd: number,

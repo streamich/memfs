@@ -1,6 +1,7 @@
 import { getEventListeners } from 'events';
 import { promisify } from '@jsonjoy.com/fs-node-builtins/lib/util';
 import { Volume } from '../volume';
+import { memfs } from './util';
 import { Readable } from '@jsonjoy.com/fs-node-builtins/lib/stream';
 import { Dir } from '../Dir';
 import { constants } from '@jsonjoy.com/fs-node-utils';
@@ -8,6 +9,44 @@ import { constants } from '@jsonjoy.com/fs-node-utils';
 const { O_RDONLY, O_NOFOLLOW } = constants;
 
 describe('Promises API', () => {
+  it('reads into a supplied view without closing an open handle', async () => {
+    const { fs } = memfs({ '/file': 'abc' });
+    const handle = await fs.promises.open('/file');
+    const memory = new ArrayBuffer(8);
+    const factory = jest.fn(() => new DataView(memory, 2, 5));
+    const bytes = await fs.promises.readFile(handle, { buffer: factory, encoding: null });
+    expect(factory).toHaveBeenCalledWith(3);
+    expect(bytes.buffer).toBe(memory);
+    expect(bytes.byteOffset).toBe(2);
+    expect(bytes.toString()).toBe('abc');
+    expect((await handle.stat()).size).toBe(3);
+    await handle.close();
+  });
+
+  it('accepts Buffer paths and rejects a closed read handle', async () => {
+    const { fs } = memfs({});
+    const file = Buffer.from('/file');
+    await fs.promises.writeFile(file, 'contents');
+    expect(await fs.promises.readFile(file, 'utf8')).toBe('contents');
+    const handle = await fs.promises.open(file);
+    await handle.close();
+    await expect(fs.promises.readFile(handle)).rejects.toMatchObject({ code: 'EBADF', syscall: 'readFile' });
+  });
+
+  it('writes an async iterable of strings and views and honors abort signals', async () => {
+    const { fs } = memfs({});
+    const chunks = async function* () {
+      yield 'a';
+      yield new DataView(Uint8Array.from([98]).buffer);
+    };
+    await fs.promises.writeFile('/file', chunks(), { flush: true });
+    expect(fs.readFileSync('/file', 'utf8')).toBe('ab');
+    const signal = AbortSignal.abort('stop');
+    await expect(fs.promises.writeFile('/other', chunks(), { signal })).rejects.toMatchObject({ code: 'ABORT_ERR' });
+    await expect(fs.promises.readFile('/file', { signal })).rejects.toMatchObject({ code: 'ABORT_ERR' });
+    expect(fs.existsSync('/other')).toBe(false);
+  });
+
   describe('FileHandle', () => {
     it('API should have a FileHandle property', () => {
       const vol = new Volume();
@@ -777,6 +816,16 @@ describe('Promises API', () => {
     });
   });
   describe('writeFile(id, data[, options])', () => {
+    it('accepts a bare encoding in synchronous and promise calls', async () => {
+      const vol = new Volume();
+      vol.writeFileSync('/sync', 'café', 'latin1');
+      await vol.promises.writeFile('/async', 'café', 'latin1');
+      const bytes = Buffer.from([99, 97, 102, 233]);
+
+      expect(vol.readFileSync('/sync')).toEqual(bytes);
+      expect(vol.readFileSync('/async')).toEqual(bytes);
+    });
+
     it('Write data to an existing file', async () => {
       const vol = new Volume();
       const { promises } = vol;

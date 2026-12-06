@@ -1,9 +1,12 @@
 import type * as misc from './misc';
 import type * as opts from './options';
 
+type ReadFileOptionsWithoutBuffer = opts.IReadFileSyncOptions & { buffer?: undefined };
+
+
 export interface FsSynchronousApi {
   accessSync: (path: misc.PathLike, mode?: number) => void;
-  appendFileSync: (id: misc.TFileId, data: misc.TData, options?: opts.IAppendFileOptions | string) => void;
+  appendFileSync: (id: misc.TFileId, data: misc.TData, options?: opts.IWriteFileSyncOptions | string | null) => void;
   chmodSync: (path: misc.PathLike, mode: misc.TMode) => void;
   chownSync: (path: misc.PathLike, uid: number, gid: number) => void;
   closeSync: (fd: number) => void;
@@ -52,7 +55,25 @@ export interface FsSynchronousApi {
     length: number,
     position: number,
   ) => number;
-  readFileSync: (file: misc.TFileId, options?: opts.IReadFileOptions | string) => misc.TDataOut;
+  readFileSync: {
+    <T extends ArrayBufferView>(
+      file: misc.TFileId,
+      options: opts.IReadFileSyncOptions & {
+        encoding?: 'buffer' | null | undefined;
+        buffer: T | ((size: number) => T);
+      },
+    ): Buffer<T['buffer']>;
+    (
+      file: misc.TFileId,
+      options?: (ReadFileOptionsWithoutBuffer & { encoding?: 'buffer' | null | undefined }) | 'buffer' | null,
+    ): ReturnType<typeof Buffer.alloc>;
+    (file: misc.TFileId, options: (opts.IReadFileSyncOptions & { encoding: BufferEncoding }) | BufferEncoding): string;
+    (
+      file: misc.TFileId,
+      options?: ReadFileOptionsWithoutBuffer | string | null,
+    ): string | ReturnType<typeof Buffer.alloc>;
+    (file: misc.TFileId, options?: opts.IReadFileSyncOptions | string | null): misc.TDataOut;
+  };
   readvSync: (fd: number, buffers: ArrayBufferView[], position?: number | null) => number;
   realpathSync: (path: misc.PathLike, options?: opts.IRealpathOptions | string) => misc.TDataOut;
   renameSync: (oldPath: misc.PathLike, newPath: misc.PathLike) => void;
@@ -72,7 +93,11 @@ export interface FsSynchronousApi {
   truncateSync: (id: misc.TFileId, len?: number) => void;
   unlinkSync: (path: misc.PathLike) => void;
   utimesSync: (path: misc.PathLike, atime: misc.TTime, mtime: misc.TTime) => void;
-  writeFileSync: (id: misc.TFileId, data: misc.TData, options?: opts.IWriteFileOptions) => void;
+  writeFileSync: (
+    id: misc.TFileId,
+    data: misc.TData,
+    options?: opts.IWriteFileSyncOptions | BufferEncoding | null,
+  ) => void;
   writeSync: {
     (
       fd: number,

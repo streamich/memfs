@@ -1,10 +1,26 @@
 import { create, tryGetChildNode } from '../util';
 import { Node } from '@jsonjoy.com/fs-core';
+import { getWriteFileSyncOptions } from '../../options';
 import { constants } from '@jsonjoy.com/fs-node-utils';
 
 const { O_WRONLY, O_CREAT, O_TRUNC, O_NOFOLLOW } = constants;
 
 describe('writeFileSync(path, data[, options])', () => {
+  it('writes DataView bytes, defaults undefined options and flushes before closing', () => {
+    const vol = create();
+    const flush = jest.spyOn(vol, 'fsyncSync');
+    const view = new DataView(Uint8Array.from([0, 65, 66, 0]).buffer, 1, 2);
+    vol.writeFileSync('/file', view, { encoding: null, flag: undefined, mode: undefined, flush: true });
+    expect(vol.readFileSync('/file', 'utf8')).toBe('AB');
+    expect(flush).toHaveBeenCalledTimes(1);
+    vol.appendFileSync('/file', 'C', null);
+    expect(vol.readFileSync('/file', 'utf8')).toBe('ABC');
+  });
+
+  it('preserves a numeric read-only flag when normalizing write options', () => {
+    expect(getWriteFileSyncOptions({ flag: constants.O_RDONLY }, 'w').flag).toBe(constants.O_RDONLY);
+  });
+
   const data = 'asdfasidofjasdf';
 
   it('create a file at root (/writeFileSync.txt)', () => {

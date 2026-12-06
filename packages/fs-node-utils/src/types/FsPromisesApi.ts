@@ -22,12 +22,32 @@ export interface FsPromisesApi {
   opendir: (path: misc.PathLike, options?: opts.IOpendirOptions) => Promise<misc.IDir>;
   readdir: (path: misc.PathLike, options?: opts.IReaddirOptions | string) => Promise<misc.TDataOut[] | misc.IDirent[]>;
   readFile: {
-    (id: misc.TFileHandle, options?: (opts.IReadFileOptions & { encoding?: 'buffer' }) | 'buffer'): Promise<Buffer>;
+    <T extends ArrayBufferView>(
+      id: misc.PathLike | misc.TReadFileHandle,
+      options: opts.IReadFileOptionsWithSignal & {
+        encoding?: 'buffer' | null | undefined;
+        buffer: T | ((size: number) => T);
+      },
+    ): Promise<Buffer<T['buffer']>>;
     (
-      id: misc.TFileHandle,
-      options: (opts.IReadFileOptions & { encoding: BufferEncoding }) | BufferEncoding,
+      id: misc.PathLike | misc.TReadFileHandle,
+      options?:
+        | (opts.IReadFileOptionsWithSignal & { encoding?: 'buffer' | null | undefined; buffer?: undefined })
+        | 'buffer'
+        | null,
+    ): Promise<ReturnType<typeof Buffer.alloc>>;
+    (
+      id: misc.PathLike | misc.TReadFileHandle,
+      options: (opts.IReadFileOptionsWithSignal & { encoding: BufferEncoding }) | BufferEncoding,
     ): Promise<string>;
-    (id: misc.TFileHandle, options?: opts.IReadFileOptions | string): Promise<misc.TDataOut>;
+    (
+      id: misc.PathLike | misc.TReadFileHandle,
+      options: (opts.IReadFileOptionsWithSignal & { buffer?: undefined }) | string | null,
+    ): Promise<string | ReturnType<typeof Buffer.alloc>>;
+    (
+      id: misc.PathLike | misc.TReadFileHandle,
+      options?: opts.IReadFileOptionsWithSignal | string | null,
+    ): Promise<misc.TDataOut>;
   };
   readlink: (path: misc.PathLike, options?: opts.IOptions) => Promise<misc.TDataOut>;
   realpath: (path: misc.PathLike, options?: opts.IRealpathOptions | string) => Promise<misc.TDataOut>;
@@ -44,6 +64,10 @@ export interface FsPromisesApi {
     filename: misc.PathLike,
     options?: opts.IWatchOptions,
   ) => AsyncIterableIterator<{ eventType: string; filename: string | Buffer }>;
-  writeFile: (id: misc.TFileHandle, data: misc.TPromisesData, options?: opts.IWriteFileOptions) => Promise<void>;
+  writeFile: (
+    id: misc.PathLike | misc.TWriteFileHandle,
+    data: misc.TPromisesData,
+    options?: opts.IWriteFileOptionsWithSignal | BufferEncoding | null,
+  ) => Promise<void>;
   glob: (pattern: string | string[], options?: opts.IGlobOptions) => AsyncGenerator<string | misc.IDirent>;
 }

@@ -12,7 +12,6 @@ import {
 import type { IWriteStream } from '@jsonjoy.com/fs-node';
 import { DirectoryJSON, NestedDirectoryJSON, type IProcess, type ErrnoException } from '@jsonjoy.com/fs-core';
 import { constants } from '@jsonjoy.com/fs-node-utils';
-import type { FsPromisesApi } from '@jsonjoy.com/fs-node-utils';
 import type * as misc from '@jsonjoy.com/fs-node-utils/lib/types/misc';
 
 const { F_OK, R_OK, W_OK, X_OK } = constants;
@@ -48,7 +47,7 @@ export interface IFs extends Volume {
   WriteStream: new (...args) => IWriteStream;
   FileReadStream: new (...args) => misc.IReadStream;
   FileWriteStream: new (...args) => IWriteStream;
-  promises: FsPromisesApi;
+  promises: Volume['promises'];
   _toUnixTimestamp;
 }
 

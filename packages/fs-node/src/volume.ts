@@ -205,9 +205,9 @@ export class Volume implements FsCallbackApi, FsSynchronousApi {
     native: (path: PathLike, options?: opts.IRealpathOptions | string) => TDataOut;
   };
 
-  private promisesApi = new FsPromises(this, FileHandle);
+  private promisesApi = new FsPromises<Stats<number>, Stats<bigint>>(this, FileHandle);
 
-  get promises(): FsPromisesApi {
+  get promises(): FsPromisesApi<Stats<number>, Stats<bigint>> {
     if (this.promisesApi === null) throw new Error('Promise is not supported in this environment.');
     return this.promisesApi;
   }

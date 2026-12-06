@@ -233,7 +233,7 @@ export class Volume implements FsCallbackApi, FsSynchronousApi {
         super(self);
       }
     };
-    const _realpath = (filename: string, encoding: TEncodingExtended | undefined): TDataOut => {
+    const _realpath = (filename: string, encoding: TEncodingExtended | null | undefined): TDataOut => {
       // TODO: Node's JS realpath reports the failing 'lstat'. But realpath.native says 'realpath'.
       const realLink = this._core.getResolvedLinkOrThrow(filename, 'realpath');
       return strToEncoding(realLink.getPath() || '/', encoding);
@@ -247,7 +247,7 @@ export class Volume implements FsCallbackApi, FsSynchronousApi {
       const pathFilename = pathToFilename(path);
       self.wrapAsync(_realpath, [pathFilename, opts.encoding], callback);
     };
-    const realpathSyncImpl = (path: PathLike, options?: opts.IRealpathOptions | string): TDataOut =>
+    const realpathSyncImpl = (path: PathLike, options?: Parameters<FsSynchronousApi['realpathSync']>[1]): TDataOut =>
       _realpath(pathToFilename(path), getRealpathOptions(options).encoding);
     this.realpath = realpathImpl as any;
     this.realpath.native = realpathImpl as any;

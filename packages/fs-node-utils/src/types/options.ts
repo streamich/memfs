@@ -15,8 +15,8 @@ export interface IReadFileOptions extends IOptions {
   flag?: TFlags;
 }
 
-export interface IRealpathOptions {
-  encoding?: TEncodingExtended;
+export interface IRealpathOptions<TEncoding extends TEncodingExtended = TEncodingExtended> {
+  encoding?: TEncoding | null | undefined;
 }
 
 export interface IAppendFileOptions extends IFileOptions {}

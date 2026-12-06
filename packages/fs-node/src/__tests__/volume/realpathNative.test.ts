@@ -67,9 +67,10 @@ describe('.realpathSync.native(...)', () => {
   it('infers text or bytes from the encoding in synchronous and promise calls', async () => {
     const vol = create({ '/file': 'hello' });
     vol.symlinkSync('/file', '/link');
-    const defaultPath: string = vol.realpathSync('/link');
-    const nativePath: string = vol.realpathSync.native('/link', 'utf8');
-    const bytePath: Buffer = vol.realpathSync('/link', 'buffer');
+    const { realpathSync }: Pick<typeof import('node:fs'), 'realpathSync'> = vol;
+    const defaultPath: string = realpathSync('/link', null);
+    const nativePath: string = realpathSync.native('/link', { encoding: null });
+    const bytePath = realpathSync('/link', 'buffer');
     const asyncPath: string = await vol.promises.realpath('/link');
     const asyncBytePath: Buffer = await vol.promises.realpath('/link', { encoding: 'buffer' });
 

@@ -31,12 +31,12 @@ export interface FsPromisesApi {
   };
   readlink: (path: misc.PathLike, options?: opts.IOptions) => Promise<misc.TDataOut>;
   realpath: {
+    (path: misc.PathLike, options?: opts.IRealpathOptions<BufferEncoding> | BufferEncoding | null): Promise<string>;
+    (path: misc.PathLike, options: { encoding: 'buffer' } | 'buffer'): Promise<ReturnType<typeof Buffer.alloc>>;
     (
       path: misc.PathLike,
-      options?: (opts.IRealpathOptions & { encoding?: BufferEncoding }) | BufferEncoding,
-    ): Promise<string>;
-    (path: misc.PathLike, options: (opts.IRealpathOptions & { encoding: 'buffer' }) | 'buffer'): Promise<Buffer>;
-    (path: misc.PathLike, options?: opts.IRealpathOptions | string): Promise<misc.TDataOut>;
+      options?: opts.IRealpathOptions | string | null,
+    ): Promise<string | ReturnType<typeof Buffer.alloc>>;
   };
   rename: (oldPath: misc.PathLike, newPath: misc.PathLike) => Promise<void>;
   rmdir: (path: misc.PathLike, options?: opts.IRmdirOptions) => Promise<void>;

@@ -16,7 +16,10 @@ export const getMkdirOptions = (options): opts.IMkdirOptions => {
 
 const ERRSTR_OPTS = tipeof => `Expected options to be either an object or a string, but got ${tipeof} instead`;
 
-export function getOptions<T extends opts.IOptions>(defaults: T, options?: T | string): T {
+export function getOptions<T extends { encoding?: opts.IOptions['encoding'] | null }>(
+  defaults: T,
+  options?: T | string | null,
+): T {
   let opts: T;
   if (!options) return defaults;
   else {
@@ -33,7 +36,7 @@ export function getOptions<T extends opts.IOptions>(defaults: T, options?: T | s
     }
   }
 
-  if (opts.encoding !== 'buffer') assertEncoding(opts.encoding);
+  if (opts.encoding !== 'buffer') assertEncoding(opts.encoding ?? undefined);
 
   return opts;
 }

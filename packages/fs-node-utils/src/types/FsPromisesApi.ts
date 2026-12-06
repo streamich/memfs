@@ -23,13 +23,25 @@ export interface FsPromisesApi {
   readdir: {
     (
       path: misc.PathLike,
-      options: opts.IReaddirOptions & { encoding?: BufferEncoding; withFileTypes: true },
+      options?: (opts.IReaddirOptions<BufferEncoding> & { withFileTypes?: false | undefined }) | BufferEncoding | null,
+    ): Promise<string[]>;
+    (
+      path: misc.PathLike,
+      options: (opts.IReaddirOptions<'buffer'> & { encoding: 'buffer'; withFileTypes?: false | undefined }) | 'buffer',
+    ): Promise<ReturnType<typeof Buffer.alloc>[]>;
+    (
+      path: misc.PathLike,
+      options?: (opts.IReaddirOptions & { withFileTypes?: false | undefined }) | string | null,
+    ): Promise<string[] | ReturnType<typeof Buffer.alloc>[]>;
+    (
+      path: misc.PathLike,
+      options: opts.IReaddirOptions<BufferEncoding> & { withFileTypes: true },
     ): Promise<(misc.IDirent & { name: string })[]>;
     (
       path: misc.PathLike,
-      options?: (opts.IReaddirOptions & { encoding?: BufferEncoding; withFileTypes?: false }) | BufferEncoding,
-    ): Promise<string[]>;
-    (path: misc.PathLike, options?: opts.IReaddirOptions | string): Promise<misc.TDataOut[] | misc.IDirent[]>;
+      options: opts.IReaddirOptions<'buffer'> & { encoding: 'buffer'; withFileTypes: true },
+    ): Promise<(misc.IDirent & { name: ReturnType<typeof Buffer.alloc> })[]>;
+    (path: misc.PathLike, options?: opts.IReaddirOptions | string | null): Promise<misc.TDataOut[] | misc.IDirent[]>;
   };
   readFile: {
     (id: misc.TFileHandle, options?: (opts.IReadFileOptions & { encoding?: 'buffer' }) | 'buffer'): Promise<Buffer>;

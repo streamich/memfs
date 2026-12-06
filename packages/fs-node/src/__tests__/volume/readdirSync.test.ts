@@ -1,6 +1,12 @@
 import { create } from '../util';
 
 describe('readdirSync()', () => {
+  it('encodes each recursive relative path once', () => {
+    const vol = create({ '/root/file': 'a', '/root/sub/file': 'b' });
+    const names = vol.readdirSync('/root', { encoding: 'hex', recursive: true });
+    expect(names.sort()).toEqual(['file', 'sub', 'sub/file'].map(path => Buffer.from(path).toString('hex')).sort());
+  });
+
   it('infers names or directory entries for text encoding', async () => {
     const vol = create({ '/foo': 'bar' });
     const names: string[] = vol.readdirSync('/');

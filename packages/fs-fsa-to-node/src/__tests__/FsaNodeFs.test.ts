@@ -414,6 +414,14 @@ onlyOnNode20('FsaNodeFs', () => {
       expect(list.find(item => item.name === 'deep')?.isFile()).toBe(true);
     });
 
+    test('returns encoded directory entry names', async () => {
+      const { fs } = setup({ folder: { file: 'contents' } });
+      const [entry] = await fs.promises.readdir('/folder', { encoding: 'buffer', withFileTypes: true });
+      expect(entry.name).toEqual(Buffer.from('file'));
+      expect(entry.parentPath).toBe('/folder');
+      expect(entry.isFile()).toBe(true);
+    });
+
     test('without "recursive" only the top level is listed', async () => {
       const { fs } = setup({ folder: { sub: { deep: 'test' } } });
       expect((await fs.promises.readdir('/')) as string[]).toEqual(['folder']);

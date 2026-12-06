@@ -42,6 +42,7 @@ const listDir = async (
   parentPath: string,
   recursive: boolean,
   sort: boolean,
+  encoding?: misc.TEncodingExtended,
 ): Promise<FsaNodeDirent[]> => {
   const separator = FsaToNodeConstants.Separator;
   const entries: [name: string, handle: fsa.IFileSystemHandle][] = [];
@@ -54,10 +55,10 @@ const listDir = async (
     });
   const list: FsaNodeDirent[] = [];
   for (const [name, handle] of entries) {
-    list.push(new FsaNodeDirent(name, parentPath, handle.kind));
+    list.push(new FsaNodeDirent(strToEncoding(name, encoding), parentPath, handle.kind));
     if (recursive && handle.kind === 'directory') {
       const childPath = parentPath === separator ? parentPath + name : parentPath + separator + name;
-      list.push(...(await listDir(handle as fsa.IFileSystemDirectoryHandle, childPath, true, sort)));
+      list.push(...(await listDir(handle as fsa.IFileSystemDirectoryHandle, childPath, true, sort, encoding)));
     }
   }
   return list;
@@ -499,10 +500,11 @@ export class FsaNodeFs extends FsaNodeCore implements FsCallbackApi, FsSynchrono
         (async () => {
           const parentPath = folder.length ? '/' + folder.join(FsaToNodeConstants.Separator) : '/';
           const sort = !isWin && options.encoding !== 'buffer';
-          const list = await listDir(dir, parentPath, !!options.recursive, sort);
+          const encoding = options.withFileTypes ? (options.encoding ?? undefined) : undefined;
+          const list = await listDir(dir, parentPath, !!options.recursive, sort, encoding);
           if (options.withFileTypes) return list;
           return list.map(dirent =>
-            util.bufferToEncoding(Buffer.from(direntToRelative(dirent, parentPath)), options.encoding),
+            util.bufferToEncoding(Buffer.from(direntToRelative(dirent, parentPath)), options.encoding ?? undefined),
           );
         })(),
       )
@@ -1111,7 +1113,7 @@ export class FsaNodeFs extends FsaNodeCore implements FsCallbackApi, FsSynchrono
 
   public readonly readdirSync = ((
     path: misc.PathLike,
-    options?: opts.IReaddirOptions | string,
+    options?: opts.IReaddirOptions | string | null,
   ): misc.TDataOut[] | misc.IDirent[] => {
     const opts = optHelpers.getReaddirOptions(options);
     const filename = util.pathToFilename(path);
@@ -1122,7 +1124,9 @@ export class FsaNodeFs extends FsaNodeCore implements FsCallbackApi, FsSynchrono
     const walk = (dir: string, at: string): FsaNodeDirent[] => {
       const res: FsaNodeDirent[] = [];
       for (const entry of adapter.call('readdir', [dir])) {
-        res.push(new FsaNodeDirent(entry.name, at, entry.kind));
+        res.push(
+          new FsaNodeDirent(strToEncoding(entry.name, opts.withFileTypes ? (opts.encoding ?? undefined) : undefined), at, entry.kind),
+        );
         if (opts.recursive && entry.kind === 'directory')
           res.push(
             ...walk(
@@ -1135,7 +1139,9 @@ export class FsaNodeFs extends FsaNodeCore implements FsCallbackApi, FsSynchrono
     };
     const list = walk(filename, parentPath);
     if (opts.withFileTypes) return list;
-    return list.map(dirent => util.bufferToEncoding(Buffer.from(direntToRelative(dirent, parentPath)), opts.encoding));
+    return list.map(dirent =>
+      util.bufferToEncoding(Buffer.from(direntToRelative(dirent, parentPath)), opts.encoding ?? undefined),
+    );
   }) as FsSynchronousApi['readdirSync'];
 
   public readonly realpathSync: FsSynchronousApi['realpathSync'] = (

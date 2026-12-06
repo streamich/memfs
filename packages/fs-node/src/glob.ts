@@ -8,6 +8,7 @@ import {
   validateStringArray,
 } from '@jsonjoy.com/fs-node-utils/lib/validators';
 import { expandBraces, toRegex } from 'glob-to-regex.js';
+import { isWin, resolve as resolveVolumePath } from '@jsonjoy.com/fs-core';
 import { pathToFilename } from './util';
 import Dirent from './Dirent';
 
@@ -329,11 +330,13 @@ class Cache {
   }
 }
 
+type GlobDirent = Dirent & { name: string };
+
 export interface GlobOptions {
   /** Directory relative patterns are resolved against and matches are reported from. */
   cwd?: string | URL;
   /** Glob patterns to drop, or a predicate consulted while descending. */
-  exclude?: string[] | ((entry: string | Dirent) => boolean);
+  exclude?: readonly string[] | ((entry: string | GlobDirent) => boolean);
   /** Report each match as a `Dirent` instead of a path. */
   withFileTypes?: boolean;
   /** Descend symlinks to directories, stopping at a cycle. */
@@ -359,7 +362,7 @@ class Glob {
   protected readonly followSymlinks: boolean = false;
   protected readonly maxdepth: number;
   protected readonly patterns: Pattern[];
-  protected readonly exclude: ((entry: string | Dirent) => boolean) | undefined;
+  protected readonly exclude: ((entry: string | GlobDirent) => boolean) | undefined;
   protected readonly isExcluded: (value: string) => boolean = () => false;
   protected readonly cache: Cache;
   protected readonly results = new Set<string>();
@@ -374,7 +377,9 @@ class Glob {
     validateObject(options, 'options');
     const { exclude, cwd, followSymlinks, withFileTypes, maxdepth } = options;
     this.cache = new Cache(fs);
-    this.root = toPathIfFileURL(cwd) ?? '.';
+    const root = toPathIfFileURL(cwd) ?? '.';
+    this.root =
+      isWin && typeof root === 'string' && /^(?:[a-z]:[\\/]|\\)/i.test(root) ? resolveVolumePath(root) || '/' : root;
     if (followSymlinks != null) {
       validateBoolean(followSymlinks, 'options.followSymlinks');
       this.followSymlinks = followSymlinks;
@@ -386,7 +391,7 @@ class Glob {
       if (Array.isArray(exclude)) {
         if (typeof this.root !== 'string') throw internalAssertionError();
         this.isExcluded = createExcludeMatcher(exclude, this.root);
-      } else this.exclude = exclude as (entry: string | Dirent) => boolean;
+      } else this.exclude = exclude as (entry: string | GlobDirent) => boolean;
     }
     let patterns: string[];
     if (typeof pattern === 'object') {
@@ -452,7 +457,7 @@ class Glob {
     if (exclude) {
       if (this.withFileTypes) {
         const stat = this.cache.statSync(path);
-        if (stat !== null && exclude(stat)) return;
+        if (stat !== null && exclude(stat as GlobDirent)) return;
       } else if (exclude(path)) return;
     }
     const existing = this.subpatterns.get(path);
@@ -533,7 +538,11 @@ class Glob {
           let nextNonGlobIndex = nextIndex;
           while (pattern.at(nextNonGlobIndex) === GLOBSTAR) nextNonGlobIndex++;
           const matchesDot = isDot && pattern.test(nextNonGlobIndex, name);
-          if ((isDot && !matchesDot) || (this.exclude && this.exclude(this.withFileTypes ? entry : name))) continue;
+          if (
+            (isDot && !matchesDot) ||
+            (this.exclude && this.exclude(this.withFileTypes ? (entry as GlobDirent) : name))
+          )
+            continue;
           if (!fromSymlink && entryIsDirectory) subPatterns.add(index);
           else if (!fromSymlink && index === last && this.accept(entryPath)) yield this.result(entryPath);
           if (nextMatches && nextIndex === last && !isLast) {

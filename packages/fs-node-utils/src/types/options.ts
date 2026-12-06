@@ -225,17 +225,17 @@ export interface IOpenAsBlobOptions {
   type?: string;
 }
 
-export interface IGlobOptions {
+export interface IGlobOptions<TEntry = string | (IDirent & { name: string })> {
   /** Current working directory. */
-  cwd?: string | URL;
+  cwd?: string | URL | undefined;
   /** Glob patterns to drop, or a predicate consulted while descending. */
-  exclude?: string[] | ((entry: string | IDirent) => boolean);
+  exclude?: readonly string[] | ((entry: TEntry) => boolean) | undefined;
   /** Maximum search depth. Not a Node option. */
   maxdepth?: number;
   /** Whether to report each match as a `Dirent` instead of a path. */
-  withFileTypes?: boolean;
+  withFileTypes?: boolean | undefined;
   /** Whether to descend symbolic links to directories, stopping at a cycle. */
-  followSymlinks?: boolean;
+  followSymlinks?: boolean | undefined;
 }
 
 export interface IOpendirOptions extends IOptions {

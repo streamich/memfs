@@ -45,9 +45,9 @@ export interface FsPromisesApi {
     options?: opts.IWatchOptions,
   ) => AsyncIterableIterator<{ eventType: string; filename: string | Buffer }>;
   writeFile: (
-    id: misc.TFileHandle,
+    id: misc.PathLike | misc.TWriteFileHandle,
     data: misc.TPromisesData,
-    options?: opts.IWriteFileOptions | BufferEncoding,
+    options?: opts.IWriteFileOptionsWithSignal | BufferEncoding | null,
   ) => Promise<void>;
   glob: (pattern: string | string[], options?: opts.IGlobOptions) => AsyncGenerator<string | misc.IDirent>;
 }

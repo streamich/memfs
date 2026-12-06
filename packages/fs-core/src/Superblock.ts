@@ -609,7 +609,13 @@ export class Superblock {
     return file.fd;
   };
 
-  public readonly writeFile = (id: TFileId, buf: Buffer, flagsNum: number, modeNum: number) => {
+  public readonly writeFile = (
+    id: TFileId,
+    buf: Buffer,
+    flagsNum: number,
+    modeNum: number,
+    flush?: (fd: number) => void,
+  ) => {
     const isUserFd = typeof id === 'number';
     let fd: number;
     if (isUserFd) fd = id as number;
@@ -622,6 +628,7 @@ export class Superblock {
         offset += written;
         length -= written;
       }
+      flush?.(fd);
     } finally {
       if (!isUserFd) this.close(fd);
     }

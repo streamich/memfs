@@ -988,11 +988,11 @@ export class FsaNodeFs extends FsaNodeCore implements FsCallbackApi, FsSynchrono
   public readonly writeFileSync: FsSynchronousApi['writeFileSync'] = (
     id: misc.TFileId,
     data: misc.TData,
-    options?: opts.IWriteFileOptions | BufferEncoding,
+    options?: opts.IWriteFileSyncOptions | BufferEncoding | null,
   ): void => {
-    const opts = optHelpers.getWriteFileOptions(options);
-    const flagsNum = util.flagsToNumber(opts.flag);
-    const modeNum = util.modeToNumber(opts.mode);
+    const opts = optHelpers.getWriteFileSyncOptions(options, 'w');
+    util.flagsToNumber(opts.flag);
+    util.modeToNumber(opts.mode);
     const buf = dataToBuffer(data, opts.encoding);
     const filename = this.getFileName(id, 'write');
     const adapter = this.getSyncAdapter();
@@ -1002,10 +1002,10 @@ export class FsaNodeFs extends FsaNodeCore implements FsCallbackApi, FsSynchrono
   public readonly appendFileSync: FsSynchronousApi['appendFileSync'] = (
     id: misc.TFileId,
     data: misc.TData,
-    options?: opts.IAppendFileOptions | string,
+    options?: opts.IWriteFileSyncOptions | string | null,
   ) => {
-    const opts = optHelpers.getAppendFileOpts(options);
-    if (!opts.flag || isFd(id)) opts.flag = 'a';
+    const opts = optHelpers.getWriteFileSyncOptions(options, 'a');
+    if (isFd(id)) opts.flag = 'a';
     const filename = this.getFileName(id, 'write');
     const buf = dataToBuffer(data, opts.encoding);
     const adapter = this.getSyncAdapter();

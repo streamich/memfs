@@ -3,7 +3,7 @@ import type * as opts from './options';
 
 export interface FsSynchronousApi {
   accessSync: (path: misc.PathLike, mode?: number) => void;
-  appendFileSync: (id: misc.TFileId, data: misc.TData, options?: opts.IAppendFileOptions | string) => void;
+  appendFileSync: (id: misc.TFileId, data: misc.TData, options?: opts.IWriteFileSyncOptions | string | null) => void;
   chmodSync: (path: misc.PathLike, mode: misc.TMode) => void;
   chownSync: (path: misc.PathLike, uid: number, gid: number) => void;
   closeSync: (fd: number) => void;
@@ -72,7 +72,11 @@ export interface FsSynchronousApi {
   truncateSync: (id: misc.TFileId, len?: number) => void;
   unlinkSync: (path: misc.PathLike) => void;
   utimesSync: (path: misc.PathLike, atime: misc.TTime, mtime: misc.TTime) => void;
-  writeFileSync: (id: misc.TFileId, data: misc.TData, options?: opts.IWriteFileOptions | BufferEncoding) => void;
+  writeFileSync: (
+    id: misc.TFileId,
+    data: misc.TData,
+    options?: opts.IWriteFileSyncOptions | BufferEncoding | null,
+  ) => void;
   writeSync: {
     (
       fd: number,

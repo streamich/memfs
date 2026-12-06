@@ -1,6 +1,7 @@
 import { getEventListeners } from 'events';
 import { promisify } from '@jsonjoy.com/fs-node-builtins/lib/util';
 import { Volume } from '../volume';
+import { memfs } from './util';
 import { Readable } from '@jsonjoy.com/fs-node-builtins/lib/stream';
 import { Dir } from '../Dir';
 import { constants } from '@jsonjoy.com/fs-node-utils';
@@ -8,6 +9,19 @@ import { constants } from '@jsonjoy.com/fs-node-utils';
 const { O_RDONLY, O_NOFOLLOW } = constants;
 
 describe('Promises API', () => {
+  it('writes an async iterable of strings and views and honors abort signals', async () => {
+    const { fs } = memfs({});
+    const chunks = async function* () {
+      yield 'a';
+      yield new DataView(Uint8Array.from([98]).buffer);
+    };
+    await fs.promises.writeFile('/file', chunks(), { flush: true });
+    expect(fs.readFileSync('/file', 'utf8')).toBe('ab');
+    const signal = AbortSignal.abort('stop');
+    await expect(fs.promises.writeFile('/other', chunks(), { signal })).rejects.toMatchObject({ code: 'ABORT_ERR' });
+    expect(fs.existsSync('/other')).toBe(false);
+  });
+
   describe('FileHandle', () => {
     it('API should have a FileHandle property', () => {
       const vol = new Volume();

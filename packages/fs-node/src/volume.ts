@@ -280,7 +280,11 @@ export class Volume implements FsCallbackApi, FsSynchronousApi {
     };
   }
 
-  private wrapAsync<Args extends any[]>(method: (...args: Args) => void, args: Args, callback: misc.TCallback<any>) {
+  private wrapAsync<Args extends any[]>(
+    method: (...args: Args) => void,
+    args: Args,
+    callback: (error: misc.IError | null, result?: any) => void,
+  ) {
     validateCallback(callback);
     Promise.resolve().then(() => {
       let result;
@@ -1059,9 +1063,9 @@ export class Volume implements FsCallbackApi, FsSynchronousApi {
 
   public mkdirSync: {
     (path: PathLike, options: opts.IMkdirOptions & { recursive: true }): string | undefined;
-    (path: PathLike, options?: TMode | (opts.IMkdirOptions & { recursive?: false })): void;
-    (path: PathLike, options?: TMode | opts.IMkdirOptions): string | undefined;
-  } = (path: PathLike, options?: TMode | opts.IMkdirOptions): string | undefined => {
+    (path: PathLike, options?: TMode | (opts.IMkdirOptions & { recursive?: false | undefined }) | null): void;
+    (path: PathLike, options?: TMode | opts.IMkdirOptions | null): string | undefined;
+  } = (path: PathLike, options?: TMode | opts.IMkdirOptions | null): string | undefined => {
     const opts = getMkdirOptions(options);
     const modeNum = modeToNumber(opts.mode, 0o777);
     const filename = pathToFilename(path);
@@ -1070,14 +1074,24 @@ export class Volume implements FsCallbackApi, FsSynchronousApi {
   };
 
   public mkdir: {
+    (path: PathLike, callback: (error: misc.IError | null) => void): void;
+    (
+      path: PathLike,
+      options: TMode | opts.IMkdirOptions | null | undefined,
+      callback: (error: misc.IError | null, path?: string) => void,
+    ): void;
     (path: PathLike, callback: misc.TCallback<void>);
-    (path: PathLike, mode: TMode | (opts.IMkdirOptions & { recursive?: false }), callback: misc.TCallback<void>);
+    (
+      path: PathLike,
+      mode: TMode | (opts.IMkdirOptions & { recursive?: false | undefined }) | null | undefined,
+      callback: misc.TCallback<void>,
+    );
     (path: PathLike, mode: opts.IMkdirOptions & { recursive: true }, callback: misc.TCallback<string>);
-    (path: PathLike, mode: TMode | opts.IMkdirOptions, callback: misc.TCallback<string>);
+    (path: PathLike, mode: TMode | opts.IMkdirOptions | null | undefined, callback: misc.TCallback<string>);
   } = (
     path: PathLike,
-    a: misc.TCallback<void> | TMode | opts.IMkdirOptions,
-    b?: misc.TCallback<string> | misc.TCallback<void>,
+    a: ((error: misc.IError | null) => void) | TMode | opts.IMkdirOptions | null | undefined,
+    b?: ((error: misc.IError | null, path?: string) => void) | misc.TCallback<void>,
   ): void => {
     const opts: TMode | opts.IMkdirOptions = getMkdirOptions(a);
     const callback = validateCallback(typeof a === 'function' ? a : b!);

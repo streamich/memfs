@@ -1064,12 +1064,12 @@ export class FsaNodeFs extends FsaNodeCore implements FsCallbackApi, FsSynchrono
 
   public readonly mkdirSync: FsSynchronousApi['mkdirSync'] = (
     path: misc.PathLike,
-    options?: misc.TMode | opts.IMkdirOptions,
+    options?: misc.TMode | opts.IMkdirOptions | null,
   ): string | undefined => {
     const opts = optHelpers.getMkdirOptions(options);
     const modeNum = util.modeToNumber(opts.mode, 0o777);
     const filename = util.pathToFilename(path);
-    return this.getSyncAdapter().call('mkdir', [filename, options]);
+    return this.getSyncAdapter().call('mkdir', [filename, options ?? undefined]);
   };
 
   public readonly mkdtempSync: FsSynchronousApi['mkdtempSync'] = (

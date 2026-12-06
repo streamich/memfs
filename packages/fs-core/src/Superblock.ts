@@ -803,7 +803,6 @@ export class Superblock {
    * Creates directory tree recursively.
    */
   public readonly mkdirp = (filename: string, modeNum: number): string | undefined => {
-    let created = false;
     const steps = this.filenameToSteps(filename);
     let curr: Link | null = null;
     let i = steps.length;
@@ -820,8 +819,10 @@ export class Superblock {
     // (If none of them existed, curr is the root.)
     // Check access the lazy way:
     curr = this.getResolvedLinkOrThrow(pathSep + steps.slice(0, i).join(pathSep), 'mkdir');
-    // Start creating directories:
-    for (i; i < steps.length; i++) {
+    if (i === steps.length) return;
+    let firstCreated = filename;
+    for (let j = steps.length - 1; j > i; j--) firstCreated = dirname(firstCreated);
+    for (; i < steps.length; i++) {
       const node = curr.getNode();
       if (node.isDirectory()) {
         // Check we have permissions
@@ -829,11 +830,10 @@ export class Superblock {
       } else {
         throw createError(ERROR_CODE.ENOTDIR, 'mkdir', filename);
       }
-      created = true;
       curr = curr.createChild(steps[i], this.createNode(constants.S_IFDIR | modeNum));
       this.emit(new FsEvent(FsEventType.CREATE, curr.steps, curr.getNode(), curr));
     }
-    return created ? filename : undefined;
+    return firstCreated;
   };
 
   public readonly rmdir = (filename: string, recursive: boolean = false) => {

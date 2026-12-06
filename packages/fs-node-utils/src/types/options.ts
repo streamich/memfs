@@ -63,8 +63,8 @@ export interface IReaddirOptions extends IOptions {
 }
 
 export interface IMkdirOptions {
-  mode?: TMode;
-  recursive?: boolean;
+  mode?: TMode | undefined;
+  recursive?: boolean | undefined;
 }
 
 export interface IRmdirOptions {

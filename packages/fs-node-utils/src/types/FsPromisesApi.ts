@@ -16,7 +16,14 @@ export interface FsPromisesApi {
   lutimes: (path: misc.PathLike, atime: misc.TTime, mtime: misc.TTime) => Promise<void>;
   link: (existingPath: misc.PathLike, newPath: misc.PathLike) => Promise<void>;
   lstat: (path: misc.PathLike, options?: opts.IStatOptions) => Promise<misc.IStats>;
-  mkdir: (path: misc.PathLike, options?: misc.TMode | opts.IMkdirOptions) => Promise<string | undefined>;
+  mkdir: {
+    (path: misc.PathLike, options: opts.IMkdirOptions & { recursive: true }): Promise<string | undefined>;
+    (
+      path: misc.PathLike,
+      options?: misc.TMode | (opts.IMkdirOptions & { recursive?: false | undefined }) | null,
+    ): Promise<undefined>;
+    (path: misc.PathLike, options?: misc.TMode | opts.IMkdirOptions | null): Promise<string | undefined>;
+  };
   mkdtemp: (prefix: string, options?: opts.IOptions) => Promise<misc.TDataOut>;
   open: (path: misc.PathLike, flags?: misc.TFlags, mode?: misc.TMode) => Promise<misc.IFileHandle>;
   opendir: (path: misc.PathLike, options?: opts.IOpendirOptions) => Promise<misc.IDir>;

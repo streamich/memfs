@@ -72,7 +72,7 @@ export interface FsSynchronousApi {
   truncateSync: (id: misc.TFileId, len?: number) => void;
   unlinkSync: (path: misc.PathLike) => void;
   utimesSync: (path: misc.PathLike, atime: misc.TTime, mtime: misc.TTime) => void;
-  writeFileSync: (id: misc.TFileId, data: misc.TData, options?: opts.IWriteFileOptions) => void;
+  writeFileSync: (id: misc.TFileId, data: misc.TData, options?: opts.IWriteFileOptions | BufferEncoding) => void;
   writeSync: {
     (
       fd: number,

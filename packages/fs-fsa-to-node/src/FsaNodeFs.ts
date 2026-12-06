@@ -988,7 +988,7 @@ export class FsaNodeFs extends FsaNodeCore implements FsCallbackApi, FsSynchrono
   public readonly writeFileSync: FsSynchronousApi['writeFileSync'] = (
     id: misc.TFileId,
     data: misc.TData,
-    options?: opts.IWriteFileOptions,
+    options?: opts.IWriteFileOptions | BufferEncoding,
   ): void => {
     const opts = optHelpers.getWriteFileOptions(options);
     const flagsNum = util.flagsToNumber(opts.flag);

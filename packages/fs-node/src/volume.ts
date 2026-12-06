@@ -549,7 +549,7 @@ export class Volume implements FsCallbackApi, FsSynchronousApi {
     return this.writevBase(fd, buffers, seek);
   };
 
-  public writeFileSync = (id: TFileId, data: TData, options?: opts.IWriteFileOptions): void => {
+  public writeFileSync = (id: TFileId, data: TData, options?: opts.IWriteFileOptions | BufferEncoding): void => {
     const opts = getWriteFileOptions(options);
     const flagsNum = flagsToNumber(opts.flag);
     const modeNum = modeToNumber(opts.mode);

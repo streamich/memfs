@@ -777,6 +777,16 @@ describe('Promises API', () => {
     });
   });
   describe('writeFile(id, data[, options])', () => {
+    it('accepts a bare encoding in synchronous and promise calls', async () => {
+      const vol = new Volume();
+      vol.writeFileSync('/sync', 'café', 'latin1');
+      await vol.promises.writeFile('/async', 'café', 'latin1');
+      const bytes = Buffer.from([99, 97, 102, 233]);
+
+      expect(vol.readFileSync('/sync')).toEqual(bytes);
+      expect(vol.readFileSync('/async')).toEqual(bytes);
+    });
+
     it('Write data to an existing file', async () => {
       const vol = new Volume();
       const { promises } = vol;

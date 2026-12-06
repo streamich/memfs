@@ -15,6 +15,14 @@ export interface IReadFileOptions extends IOptions {
   flag?: TFlags;
 }
 
+export type TReadFileBuffer = ArrayBufferView | ((size: number) => ArrayBufferView);
+
+export interface IReadFileSyncOptions {
+  encoding?: TEncodingExtended | null | undefined;
+  flag?: TFlags | undefined;
+  buffer?: TReadFileBuffer | undefined;
+}
+
 export interface IRealpathOptions {
   encoding?: TEncodingExtended;
 }

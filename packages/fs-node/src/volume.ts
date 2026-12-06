@@ -52,6 +52,7 @@ import {
   getMkdirOptions,
   getOptions,
   getReadFileOptions,
+  getReadFileSyncOptions,
   getReaddirOptions,
   getReaddirOptsAndCb,
   getRmOptsAndCb,
@@ -81,6 +82,7 @@ import {
   flagsToNumber,
   getWriteArgs,
   bufferToEncoding,
+  getReadFileBuffer,
   getWriteSyncArgs,
 } from './util';
 import {
@@ -410,7 +412,12 @@ export class Volume implements FsCallbackApi, FsSynchronousApi {
     return this._core.readv(fd, buffers, seek);
   };
 
-  private readonly _readfile = (id: TFileId, flagsNum: number, encoding: BufferEncoding): Buffer | string => {
+  private readonly _readfile = (
+    id: TFileId,
+    flagsNum: number,
+    encoding?: TEncodingExtended | null,
+    bufferOption?: opts.TReadFileBuffer,
+  ): TDataOut => {
     let result: Buffer | string;
     const isUserFd = typeof id === 'number';
     const userOwnsFd: boolean = isUserFd && isFd(id);
@@ -420,6 +427,13 @@ export class Volume implements FsCallbackApi, FsSynchronousApi {
     try {
       const file = this._core.getFileByFdOrThrow(fd, 'fstat');
       if (file.node.isDirectory()) throw createError(ERROR_CODE.EISDIR, 'read');
+      if (bufferOption !== undefined) {
+        const size = file.getSize();
+        const destination = getReadFileBuffer(size, bufferOption);
+        const bytesRead = file.read(destination, 0, size);
+        return bufferToEncoding(destination.subarray(0, bytesRead), encoding);
+      }
+
       const buffer = file.getBuffer();
       const start = userOwnsFd ? Math.min(file.position, buffer.length) : 0;
       file.position = buffer.length;
@@ -432,11 +446,10 @@ export class Volume implements FsCallbackApi, FsSynchronousApi {
     return result;
   };
 
-  public readFileSync = (file: TFileId, options?: opts.IReadFileOptions | string): TDataOut => {
-    const opts = getReadFileOptions(options);
-    const flagsNum = flagsToNumber(opts.flag);
-    return this._readfile(file, flagsNum, opts.encoding as BufferEncoding);
-  };
+  public readFileSync = ((file: TFileId, options?: opts.IReadFileSyncOptions | string | null): TDataOut => {
+    const { encoding, flag, buffer } = getReadFileSyncOptions(options);
+    return this._readfile(file, flagsToNumber(flag ?? 'r'), encoding, buffer);
+  }) as FsSynchronousApi['readFileSync'];
 
   public readFile: {
     (id: TFileId, callback: misc.TCallback<TDataOut>);

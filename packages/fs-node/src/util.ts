@@ -1,10 +1,16 @@
 import { FLAGS, TEncodingExtended } from '@jsonjoy.com/fs-node-utils';
 import { invalidArgValue } from '@jsonjoy.com/fs-node-utils/lib/argErrors';
-import { validateFunction, validateInt32, validateUint32 } from '@jsonjoy.com/fs-node-utils/lib/validators';
+import {
+  validateBuffer,
+  validateFunction,
+  validateInt32,
+  validateUint32,
+} from '@jsonjoy.com/fs-node-utils/lib/validators';
 import { Buffer } from '@jsonjoy.com/fs-node-builtins/lib/internal/buffer';
 import { Readable } from '@jsonjoy.com/fs-node-builtins/lib/stream';
 import type { FsCallbackApi } from '@jsonjoy.com/fs-node-utils';
 import type * as misc from '@jsonjoy.com/fs-node-utils/lib/types/misc';
+import type { TReadFileBuffer } from '@jsonjoy.com/fs-node-utils/lib/types/options';
 
 export { nullCheck, pathToFilename, createError, createStatError, createWatchError } from '@jsonjoy.com/fs-core';
 
@@ -82,7 +88,22 @@ export const bufToUint8 = (buf: Buffer): Uint8Array => new Uint8Array(buf.buffer
 
 export { getWriteArgs, getWriteSyncArgs } from './readWriteArgs';
 
-export function bufferToEncoding(buffer: Buffer, encoding?: TEncodingExtended): misc.TDataOut {
+export function getReadFileBuffer(size: number, option: TReadFileBuffer): Buffer {
+  const factory = typeof option === 'function';
+  const buffer = factory ? option(size) : option;
+  const name = factory ? 'options.buffer()' : 'options.buffer';
+  if (factory) validateBuffer(buffer, name);
+  if (buffer.byteLength < size) {
+    throw invalidArgValue(
+      name + '.byteLength',
+      buffer.byteLength,
+      'is smaller than the file size of ' + size + ' bytes',
+    );
+  }
+  return Buffer.isBuffer(buffer) ? buffer : Buffer.from(buffer.buffer, buffer.byteOffset, buffer.byteLength);
+}
+
+export function bufferToEncoding(buffer: Buffer, encoding?: TEncodingExtended | null): misc.TDataOut {
   if (!encoding || encoding === 'buffer') return buffer;
   else return buffer.toString(encoding);
 }

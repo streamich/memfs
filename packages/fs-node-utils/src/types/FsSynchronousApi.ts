@@ -40,7 +40,11 @@ export interface FsSynchronousApi {
     (path: misc.PathLike, options?: misc.TMode | (opts.IMkdirOptions & { recursive?: false })): void;
     (path: misc.PathLike, options?: misc.TMode | opts.IMkdirOptions): string | undefined;
   };
-  mkdtempSync: (prefix: string, options?: opts.IOptions) => misc.TDataOut;
+  mkdtempSync: {
+    (prefix: string, options?: opts.IOptions & { encoding?: BufferEncoding }): string;
+    (prefix: string, options: opts.IOptions & { encoding: 'buffer' }): Buffer;
+    (prefix: string, options?: opts.IOptions): misc.TDataOut;
+  };
   openSync: (path: misc.PathLike, flags: misc.TFlags, mode?: misc.TMode) => number;
   opendirSync: (path: misc.PathLike, options?: opts.IOpendirOptions) => misc.IDir;
   readdirSync: (path: misc.PathLike, options?: opts.IReaddirOptions | string) => misc.TDataOut[] | misc.IDirent[];

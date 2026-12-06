@@ -8,7 +8,7 @@ import hasBigInt from './hasBigInt';
 import { tryGetChild, tryGetChildNode } from './util';
 import { genRndStr6, pathToFilename } from '../util';
 import { isWin } from '@jsonjoy.com/fs-core';
-import { constants } from '@jsonjoy.com/fs-node-utils';
+import { constants, type FsSynchronousApi } from '@jsonjoy.com/fs-node-utils';
 
 const { O_RDONLY, O_RDWR, O_NOFOLLOW, O_SYMLINK } = constants;
 
@@ -1377,9 +1377,30 @@ describe('volume', () => {
     describe('.mkdtempSync(prefix[, options])', () => {
       it('Create temp dir at root', () => {
         const vol = new Volume();
-        const name = vol.mkdtempSync('/tmp-');
+        const name: string = vol.mkdtempSync('/tmp-');
         vol.writeFileSync(name + '/file.txt', 'lol');
         expect(vol.toJSON()).toEqual({ [name + '/file.txt']: 'lol' });
+      });
+      it('infers a string for text encoding and a Buffer for buffer encoding', () => {
+        const vol = new Volume();
+        const { mkdtempSync }: Pick<FsSynchronousApi, 'mkdtempSync'> = vol;
+        const textPath: string = mkdtempSync('/text-', { encoding: 'utf8' });
+        const bufferPath: Buffer = mkdtempSync('/buffer-', { encoding: 'buffer' });
+        expect(vol.statSync(textPath).isDirectory()).toBe(true);
+        expect(Buffer.isBuffer(bufferPath)).toBe(true);
+        expect(vol.statSync(bufferPath).isDirectory()).toBe(true);
+      });
+      it('retains both result types for an encoding chosen at runtime', () => {
+        const vol = new Volume();
+        for (const encoding of ['utf8', 'buffer'] as const) {
+          const directory = vol.mkdtempSync('/tmp-', { encoding });
+          // @ts-expect-error Either encoding is possible.
+          const textPath: string = directory;
+          // @ts-expect-error Either encoding is possible.
+          const bufferPath: Buffer = directory;
+          expect(Buffer.isBuffer(directory)).toBe(encoding === 'buffer');
+          expect(vol.statSync(directory).isDirectory()).toBe(true);
+        }
       });
       it('throws when prefix is not a string', () => {
         const vol = new Volume();

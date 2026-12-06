@@ -156,7 +156,10 @@ class FSWatchAsyncIterator implements AsyncIterableIterator<{ eventType: string;
   }
 }
 
-export class FsPromises implements FsPromisesApi {
+export class FsPromises<
+  N extends misc.IStats<number> = misc.IStats<number>,
+  B extends misc.IStats<bigint> = misc.IStats<bigint>,
+> implements FsPromisesApi<N, B> {
   public readonly constants = constants;
 
   public constructor(
@@ -194,7 +197,7 @@ export class FsPromises implements FsPromisesApi {
   public readonly rename = promisify(this.fs, 'rename');
   public readonly rmdir = promisify(this.fs, 'rmdir');
   public readonly rm = promisify(this.fs, 'rm');
-  public readonly stat: FsPromisesApi['stat'] = promisify(this.fs, 'stat');
+  public readonly stat: FsPromisesApi<N, B>['stat'] = promisify(this.fs, 'stat');
   public readonly symlink = promisify(this.fs, 'symlink');
   public readonly truncate = promisify(this.fs, 'truncate');
   public readonly unlink = promisify(this.fs, 'unlink');

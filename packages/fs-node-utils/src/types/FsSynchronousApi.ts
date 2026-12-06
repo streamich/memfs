@@ -1,6 +1,9 @@
 import type * as misc from './misc';
 import type * as opts from './options';
 
+type MkdtempEncodingOptions<T extends misc.TEncodingExtended> = T | { encoding?: T | null | undefined } | null;
+type MkdtempBuffer = ReturnType<typeof Buffer.alloc>;
+
 export interface FsSynchronousApi {
   accessSync: (path: misc.PathLike, mode?: number) => void;
   appendFileSync: (id: misc.TFileId, data: misc.TData, options?: opts.IAppendFileOptions | string) => void;
@@ -41,9 +44,9 @@ export interface FsSynchronousApi {
     (path: misc.PathLike, options?: misc.TMode | opts.IMkdirOptions): string | undefined;
   };
   mkdtempSync: {
-    (prefix: string, options?: opts.IOptions & { encoding?: BufferEncoding }): string;
-    (prefix: string, options: opts.IOptions & { encoding: 'buffer' }): Buffer;
-    (prefix: string, options?: opts.IOptions): misc.TDataOut;
+    (prefix: string, options?: MkdtempEncodingOptions<BufferEncoding>): string;
+    (prefix: string, options: 'buffer' | { encoding: 'buffer' }): MkdtempBuffer;
+    (prefix: string, options?: MkdtempEncodingOptions<misc.TEncodingExtended>): string | MkdtempBuffer;
   };
   openSync: (path: misc.PathLike, flags: misc.TFlags, mode?: misc.TMode) => number;
   opendirSync: (path: misc.PathLike, options?: opts.IOpendirOptions) => misc.IDir;

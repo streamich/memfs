@@ -1100,7 +1100,7 @@ export class Volume implements FsCallbackApi, FsSynchronousApi {
     }
   };
 
-  public mkdtempSync = ((prefix: string, options?: opts.IOptions): TDataOut => {
+  public mkdtempSync = ((prefix: string, options?: Parameters<FsSynchronousApi['mkdtempSync']>[1]): TDataOut => {
     const { encoding } = getDefaultOpts(options);
     if (!prefix || typeof prefix !== 'string') throw new TypeError('filename prefix is required');
     nullCheck(prefix);

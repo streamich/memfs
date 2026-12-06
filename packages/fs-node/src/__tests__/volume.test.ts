@@ -1390,6 +1390,21 @@ describe('volume', () => {
         expect(Buffer.isBuffer(bufferPath)).toBe(true);
         expect(vol.statSync(bufferPath).isDirectory()).toBe(true);
       });
+      it('accepts the Node encoding call forms', () => {
+        const vol = new Volume();
+        const { mkdtempSync }: Pick<typeof import('node:fs'), 'mkdtempSync'> = vol;
+        const text = [
+          mkdtempSync('/tmp-', null),
+          mkdtempSync('/tmp-', { encoding: null }),
+          mkdtempSync('/tmp-', { encoding: undefined }),
+          mkdtempSync('/tmp-', 'utf8'),
+        ];
+        const bytes = mkdtempSync('/tmp-', 'buffer');
+
+        for (const path of text) expect(vol.statSync(path).isDirectory()).toBe(true);
+        expect(bytes.buffer).toBeInstanceOf(ArrayBuffer);
+        expect(vol.statSync(bytes).isDirectory()).toBe(true);
+      });
       it('retains both result types for an encoding chosen at runtime', () => {
         const vol = new Volume();
         for (const encoding of ['utf8', 'buffer'] as const) {
